@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Made by tools/n434/page/make.py from n434-cockpit.html, n434-sounds.html, n434-roll.html, n434-grid.html, n434-song.html, n434-setlist.html, n434-backup.html, n434-midi.html and the cheat sheet: change those, not this file -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>N434 for FM-1</title>
+<style>
+@BASE@
+  :root[data-theme=dark] { color-scheme:dark; --panel:#232429; --bar:#16171a; --line:#3b3c43; --blue:#3f6fd0; --red:#ff6a5c; --ink:#ece9e0; --slot:#74757e; --tick:#5c5d66; --dim:#dca468; --sel:#4b3617; --cap:#383a42;
+    --field:#1a1b1f; --soft:#b9b5ac; --good:#6fce8c; --bad:#ff7d72; --lamp:#4c4145; --mark:#7fb0ff; --disp:#0b0808; }
+  body { margin:0; background:var(--bar); color:var(--ink); font:15px/1.45 system-ui, "Segoe UI", sans-serif; }
+  #shell { max-width:1280px; margin:0 auto; padding:16px 18px 0; }
+  #shell > div { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  h1 { font:italic 700 28px/1 var(--mono); margin:0; } #shell #s_ver { margin:6px auto 0 2px; text-align:left; white-space:normal; cursor:text; user-select:text; } h1 span { color:var(--red); }
+  button { font:600 14px/1.4 var(--mono); background:var(--blue); color:#fff; border:0; border-radius:3px; padding:8px 13px; cursor:pointer; } button:disabled { opacity:.45; cursor:default; }
+  :focus-visible { outline:2.5px solid var(--blue); outline-offset:2px; }
+  #shell select { font:14px/1.4 var(--mono); background:var(--field); color:var(--ink); border:1.5px solid var(--slot); border-radius:3px; padding:4px 6px; max-width:200px; }
+  .small { font-size:13px; color:var(--soft); } .ok { color:var(--good); font-weight:600; } .error { color:var(--bad); font-weight:600; }
+  #s_dark svg { width:15px; height:15px; vertical-align:-2px; margin-right:7px; fill:currentColor; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; }
+  #s_dark { background:var(--cap); color:var(--ink); box-shadow:inset 0 0 0 1.5px var(--slot); }
+  #tabs { margin-top:14px; border-bottom:4px solid var(--blue); gap:4px !important; }
+  #tabs button { background:var(--panel); color:var(--ink); border-radius:3px 3px 0 0; padding:9px 16px; } #tabs button[aria-selected=true] { background:var(--blue); color:#fff; }
+  #line { flex-wrap:wrap; align-items:flex-start !important; margin-top:9px; } #state { margin:0 auto 0 0; min-height:20px; }
+  #shell .flat { background:none; color:var(--soft); font-size:13px; font-weight:400; padding:0; white-space:nowrap; }
+  #r_dlg { background:var(--panel); color:var(--ink); border:0; border-top:6px solid var(--blue); border-radius:4px; padding:20px; width:min(680px, 94vw); } #r_dlg::backdrop { background:#0009; }
+  #r_dlg h2 { font:italic 700 16px/1.3 var(--mono); text-transform:uppercase; margin:0; color:var(--red); } #r_dlg p { margin:8px 0; } #r_dlg div { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:12px; }
+  #r_text { width:100%; height:260px; font:13px/1.45 var(--mono); background:var(--disp); color:var(--dtext); border:0; border-radius:3px; padding:10px; resize:vertical; }
+  .alone { display:none !important; }
+  #t_cheat { max-width:1280px; margin:0 auto; padding:12px 18px 40px; } #sheet { overflow-x:auto; margin-top:12px; }
+  @page sheet { size:A4 landscape; margin:0; }
+  @media print { html, body { background:#fff !important; } #shell, #s_print { display:none !important; } #t_cheat { page:sheet; max-width:none; padding:0; } #sheet { margin:0; overflow:visible; } }
+@STYLES@
+  :root[data-theme=dark] :is(#t_sounds, #t_roll) .i:not(:hover):not([aria-expanded=true]) { color:#8fb0f5; border-color:#8fb0f5; }
+</style>
+<script>
+// Dark or light: as the computer is set, until the button is used
+{ let t = null; try { t = localStorage.getItem('n434-theme'); } catch (e) {} document.documentElement.dataset.theme = t === 'dark' || t === 'light' ? t : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }
+</script>
+</head>
+<body>
+<div id="shell">
+  <div><h1>N<span>434</span></h1><button id="s_ver" class="flat">v@VERSION@, build @BUILD@<span id="s_fw"></span></button><select id="s_out" aria-label="MIDI output, to the FM-1"></select><select id="s_in" aria-label="MIDI input, from the FM-1"></select><button id="s_connect">Connect</button><button id="s_dark"></button></div>
+  <div id="tabs" role="tablist"></div>
+  <div id="line"><p id="state" class="small" role="status"></p></div>
+</div>
+@PANELS@
+<div id="t_cheat" role="tabpanel" aria-labelledby="b_cheat" hidden><button id="s_print">Print (2 pages, A4 landscape)</button><div id="sheet"><template shadowrootmode="open">@CHEAT@</template></div></div>
+<dialog id="r_dlg" aria-labelledby="r_h">
+  <h2 id="r_h">Problem report</h2>
+  <p><b>First try:</b> close other MIDI programs, take the USB cable out and in, switch the FM-1 off and on, and click Connect. Is the version of the page the same as the one of N434?</p>
+  <p class="small">Still wrong? N434 is made in spare time, so there is no help desk, but a report of a real fault helps. This is all there is in it. Nothing is sent: copy it or save it, and add what you were doing. The names of your MIDI ports and backup files can be in it; change what you want.</p>
+  <textarea id="r_text" aria-label="Problem report" spellcheck="false"></textarea>
+  <div><button id="r_copy">Copy</button><button id="r_save">Save as a file</button><button id="r_close">Close</button><span id="r_said" class="small" role="status"></span></div>
+</dialog>
+<script>
+// What happened, for the problem report: errors in the page and what the page said. First of all, so that nothing is missed
+const LOG = [], logged = t => { const n = LOG.length - 1; if (n >= 0 && LOG[n].t === t) { LOG[n].n++; return; } LOG.push({ at: new Date().toTimeString().slice(0, 8), t, n: 1 }); if (LOG.length > 80) LOG.shift(); };
+addEventListener('error', e => logged('PAGE ERROR ' + e.message + ' (line ' + e.lineno + ')')); addEventListener('unhandledrejection', e => logged('PAGE ERROR ' + ((e.reason && e.reason.stack) || e.reason)));
+// How long the FM-1 takes to answer, for the report: the question where the music is, while it stands still and while it runs. The last 500 of each
+const trips = [[], [], []], heavy = [0, 0]; let unheard = 0; globalThis.TRIPS = (cmd, r, ms) => { if (!r) { unheard++; return; } const f = { 31: 6, 37: 5, 41: 5, 49: 6 }[cmd]; if (!f) return; const l = trips[cmd === 49 && globalThis.N434SCREEN ? 2 : r[f] & 32 ? 1 : 0]; l.push(ms); if (l.length > 500) l.shift(); if (cmd === 49) { const k = globalThis.N434SCREEN ? 1 : 0; heavy[k] = Math.max(heavy[k], r[49]); } };   // (heavy: the highest CPU that the cockpit saw)
+const tripText = l => { const s = l.slice().sort((a, b) => a - b), at = x => s[Math.min(s.length - 1, Math.floor(s.length * x))]; return s.length ? 'usually ' + at(.5) + ' ms, 95% within ' + at(.95) + ' ms, at most ' + s.at(-1) + ' ms (' + s.length + ' times)' : 'not measured yet'; };
+// One permission for MIDI for the whole page. Each tab gets a view of its own on it, so that a tab can listen or stop listening without the others noticing.
+let midiAsked = null; const midiHears = new Map(), midiTells = [];
+async function midiForTab() {
+  if (!midiAsked) midiAsked = navigator.requestMIDIAccess({ sysex: true }).then(m => { m.onstatechange = e => midiTells.forEach(f => f(e)); return m; });
+  let real; try { real = await midiAsked; } catch (e) { midiAsked = null; throw /^content:/.test(document.URL) ? new Error('Chrome on Android gives no MIDI to a file that you open from a folder. The page needs an address: see Cockpit in the manual.') : e; }   // (refused: the next click asks again)
+  const mine = new Map(), port = p => {
+    if (!mine.has(p)) mine.set(p, { id: p.id, name: p.name, open: async () => { if (p.open) await p.open(); }, set onmidimessage(f) {
+      if (!midiHears.has(p)) midiHears.set(p, new Map());
+      const all = midiHears.get(p); if (f) all.set(mine, f); else all.delete(mine);
+      const want = all.size ? e => [...all.values()].forEach(g => g(e)) : null; if (want || p.onmidimessage) p.onmidimessage = want;
+    } });
+    return mine.get(p);
+  };
+  return { outputs: real.outputs, get inputs() { return new Map([...real.inputs].map(([k, p]) => [k, port(p)])); }, set onstatechange(f) { midiTells.push(f); } };
+}
+</script>
+@SCRIPTS@
+<script>
+// The tabs, and one Connect for all of them. Each tab is a page of its own that knows nothing of the others; only the one in view talks to the FM-1.
+(() => {
+  const $ = id => document.getElementById(id), TABS = [['sounds', 'Sounds'], ['roll', 'Piano roll'], ['grid', 'Drum grid'], ['song', 'Song'], ['setlist', 'Set list'], ['backup', 'Backup'], ['midi', 'MIDI files'], ['cheat', 'Cheat sheet'], ['cockpit', 'Cockpit (beta)']];
+  const HELLO = 'Connect the FM-1 with USB, switch N434 on and click Connect (Chrome or Edge). Close other MIDI programs first.';
+  const mod = t => ({ btn: $(t + '_connect'), out: $(t + '_out'), in: $(t + '_in'), status: $(t + '_status') });
+  const linked = new Set(); let midi = null, on = false, now = null, moving = false, wish = null;
+  const busy = t => t !== 'cheat' && (mod(t).btn.disabled || !!mod(t).btn.dataset.busy), nap = ms => new Promise(r => setTimeout(r, ms));
+  const say = (t, cls) => { if ($('state').textContent !== t) { $('state').textContent = t; logged((now || '-') + ': ' + t); } $('state').className = cls || 'small'; };
+  const good = t => /^(Connected|Read from (?!.*\.n434bak))/.test(mod(t).status.textContent);
+  // The cheat sheet stays as it is on paper. On a dark screen its colours turn around, but not in the pictures.
+  const paper = () => $('sheet').classList.toggle('night', document.documentElement.dataset.theme === 'dark');
+  function theme(t) {
+    if (t) { document.documentElement.dataset.theme = t; try { localStorage.setItem('n434-theme', t); } catch (e) {} }
+    $('s_dark').innerHTML = document.documentElement.dataset.theme === 'dark'
+      ? '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.8"/><path d="M8 1v1.4M8 13.6V15M1 8h1.4M13.6 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1"/></svg>Light mode'
+      : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.6 10A6.2 6.2 0 0 1 6 2.4 6.2 6.2 0 1 0 13.6 10z"/></svg>Dark mode'; paper();
+  }
+  function mirror() {
+    if (now !== 'cheat' && mod(now).btn.fw) $('s_fw').textContent = ', FM-1: ' + mod(now).btn.fw;
+    if (now === 'cheat') { say('The cheat sheet works without the FM-1.'); return; }
+    const s = mod(now).status;
+    if (s.textContent === 'The FM-1 restarts.') { on = false; linked.clear(); say('The FM-1 restarts. Click Connect when N434 is on again.'); $('s_connect').disabled = busy(now); return; }   // (every tab reads again)
+    if (linked.has(now) || on || /error|ok/.test(s.className)) say(s.textContent, s.className); else say(HELLO);
+    $('s_connect').disabled = mod(now).btn.disabled;   // (not for every short question to the FM-1: the focus would be lost)
+  }
+  function ports() {
+    for (const [sel, list] of [[$('s_out'), midi.outputs], [$('s_in'), midi.inputs]]) {
+      const keep = sel.value; sel.replaceChildren();
+      for (const p of list.values()) { sel.append(new Option(p.name, p.id)); if (p.id === keep || (!keep && /fm-?1|m-?vave|dinghy|n434/i.test(p.name))) sel.value = p.id; }
+      if (keep && sel.value !== keep) { on = false; linked.clear(); }
+    }
+  }
+  async function link(t) {                           // the Connect of that tab, with the ports chosen here
+    const m = mod(t);
+    for (const [a, b] of [[m.out, $('s_out')], [m.in, $('s_in')]]) { a.replaceChildren(new Option('', b.value)); a.value = b.value; }
+    m.status.textContent = ''; m.btn.click();
+    for (let i = 0; i < 1200 && (busy(t) || /^$|^Connecting/.test(m.status.textContent)); i++) await nap(50);
+    if (good(t)) { linked.add(t); on = true; } else { linked.delete(t); on = false; }
+    mirror();
+  }
+  async function go(t) {
+    if (moving) { wish = t; if (t !== now) say(TABS.find(x => x[0] === t)[1] + ' opens as soon as this is ready.'); return; }   // (a click while a tab still reads the FM-1 is not lost)
+    if (t === now) return;
+    moving = true;
+    try {
+      if (now) {
+        for (let i = 0; /cockpit|sounds|roll|grid|song|setlist/.test(now) && i < 200 && busy(now); i++) await nap(20);     // (the last changes go first)
+        if (busy(now)) { say('Wait until this is ready. ' + mod(now).status.textContent); return; }
+      }
+      now = t;
+      for (const [k] of TABS) { $('t_' + k).hidden = k !== t; $('b_' + k).setAttribute('aria-selected', k === t); $('b_' + k).tabIndex = k === t ? 0 : -1; }
+      document.title = 'N434 - ' + TABS.find(x => x[0] === t)[1]; try { history.replaceState(null, '', '#' + t); } catch (e) {} scrollTo(0, 0);
+      mirror();
+      if (t !== 'cheat' && on && !linked.has(t)) await link(t);
+    } finally { moving = false; }
+    if (wish) { const x = wish; wish = null; await go(x); }
+  }
+  for (const [t, name] of TABS) {
+    const b = Object.assign(document.createElement('button'), { id: 'b_' + t, textContent: name, onclick: () => go(t) });
+    b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', 't_' + t); $('tabs').append(b);
+    if (t !== 'cheat') new MutationObserver(() => { if (t === now) mirror(); }).observe(mod(t).status.parentNode, { subtree: true, childList: true, attributes: true, characterData: true });
+    if (t !== 'cheat') new MutationObserver(() => { if (t === now) $('s_connect').disabled = mod(t).btn.disabled; }).observe(mod(t).btn, { attributes: true, attributeFilter: ['disabled'] });
+  }
+  $('tabs').onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const i = TABS.findIndex(x => x[0] === now), t = TABS[(i + d + TABS.length) % TABS.length][0]; go(t).then(() => $('b_' + now).focus()); };
+  $('s_connect').onclick = async () => {
+    if (now === 'cheat') await go('sounds');
+    if (moving || mod(now).btn.disabled) return;
+    moving = true;
+    try {
+      for (let i = 0; i < 200 && busy(now); i++) await nap(20);
+      if (!navigator.requestMIDIAccess) throw new Error(globalThis.isSecureContext === false ? 'The browser gives no MIDI to a page that is opened this way (' + location.protocol + '). Open it in another way, or on a computer.' : 'This browser has no Web MIDI: use Chrome or Edge.');
+      if (!midi) { midi = await midiForTab(); midi.onstatechange = ports; }
+      ports(); linked.clear(); await link(now); if (document.activeElement === document.body) $('s_connect').focus();
+    } catch (e) { say(e.message, 'error'); } finally { moving = false; }
+    if (wish) { const x = wish; wish = null; await go(x); }
+  };
+  $('s_out').onchange = $('s_in').onchange = () => { on = false; linked.clear(); say('Port changed: click Connect.'); };
+  $('s_dark').onclick = () => theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); theme();
+  // the problem report
+  const report = () => {
+    const more = $('backup_log').textContent.trim().split('\n').slice(-12).join('\n');
+    $('r_text').value = ['N434 problem report', 'Page: v@VERSION@, build @BUILD@', 'FM-1: ' + ($('s_fw').textContent.slice(8) || 'not connected yet'), 'Browser: ' + navigator.userAgent, 'Web MIDI: ' + (navigator.requestMIDIAccess ? 'yes' : 'no') + (location.protocol === 'file:' ? ', opened from a file' : ', opened from ' + location.protocol),
+      'Ports: ' + [...$('s_out').options].map(o => 'to ' + o.text + (o.selected ? ' (chosen)' : '')).concat([...$('s_in').options].map(o => 'from ' + o.text + (o.selected ? ' (chosen)' : ''))).join(', '), 'Tab: ' + now + ', ' + innerWidth + ' x ' + innerHeight + ', ' + document.documentElement.dataset.theme,
+      'Answers with the music off: ' + tripText(trips[0]), 'Answers while it plays: ' + tripText(trips[1]), 'Answers with the FM-1 screen open: ' + tripText(trips[2]), 'Highest CPU in the cockpit: ' + (heavy[0] || '-') + '%, with the FM-1 screen open ' + (heavy[1] || '-') + '%', 'Questions without an answer: ' + unheard,
+      '', 'What happened:', ...LOG.map(l => l.at + ' ' + l.t + (l.n > 1 ? ' (' + l.n + ' times)' : '')), ...(more ? ['', 'Backup messages:', more] : []), '', 'What I was doing:', ''].join('\n');
+    $('r_said').textContent = ''; $('r_dlg').showModal();
+  };
+  $('s_ver').ondblclick = report; $('s_ver').onclick = e => { if (!e.detail) report(); };   // (not in sight on purpose: a double click on the version, or Enter on it)
+  $('r_copy').onclick = async () => { const t = $('r_text'); let ok = true; try { await navigator.clipboard.writeText(t.value); } catch (e) { t.select(); ok = document.execCommand('copy'); } $('r_said').textContent = ok ? 'Copied.' : 'Select the text and press Ctrl+C.'; };
+  $('r_save').onclick = () => { const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([$('r_text').value], { type: 'text/plain' })), download: 'n434-problem-report.txt' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); $('r_said').textContent = a.download + ' is in your Downloads folder.'; };
+  $('r_close').onclick = () => $('r_dlg').close();
+  $('s_print').onclick = () => print();
+  addEventListener('beforeunload', e => { if (now === 'backup' && busy('backup')) e.preventDefault(); });
+  addEventListener('hashchange', () => { const t = location.hash.slice(1); if (TABS.some(x => x[0] === t)) go(t); });
+  go(TABS.some(x => '#' + x[0] === location.hash) ? location.hash.slice(1) : 'sounds');
+})();
+</script>
+</body>
+</html>

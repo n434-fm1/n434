@@ -1,0 +1,18 @@
+  /* the colours of the screen of the FM-1 (app_draw.inc) */
+  :root { color-scheme:light; --panel:#ece9e0; --bar:#dad6ca; --line:#cec9bc; --blue:#2654a4; --red:#c4161c; --ink:#24262e; --slot:#46464c; --tick:#a09c92; --dim:#7c4414; --sel:#eed4ac; --cap:#f2eace;
+    --field:#fbfaf5; --soft:#4c4a48; --good:#1c6630; --bad:#a81016; --lamp:#cebeb8; --mark:#2654a4; --stop:#c4161c; --disp:#141010; --seg:#ff2c1c; --segoff:#2a1210; --dtext:#f0ece2; --ddim:#c4bcb2; --mono:ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", Menlo, monospace; }
+  html { overflow-y:scroll; scrollbar-color:var(--slot) var(--bar); }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bar); color:var(--ink); font:15px/1.45 system-ui, "Segoe UI", sans-serif; }
+  main { max-width:1280px; margin:0 auto; padding:16px 18px 90px; }
+  h1 { font:700 28px/1 var(--mono); font-style:italic; margin:0 0 6px; letter-spacing:.02em; } h1 span { color:var(--red); }
+  h2 { font:italic 700 16px/1.3 var(--mono); text-transform:uppercase; margin:0; color:var(--red); }
+  p { margin:0; }
+  button { font:600 14px/1.4 var(--mono); background:var(--blue); color:#fff; border:0; border-radius:3px; padding:8px 13px; cursor:pointer; }
+  button.second { background:var(--cap); color:var(--ink); box-shadow:inset 0 0 0 1.5px var(--slot); }
+  button:disabled, select:disabled, input:disabled { cursor:default; } button:disabled { opacity:.45; }
+  select { font:14px/1.4 var(--mono); background:var(--field); color:var(--ink); border:1.5px solid var(--slot); border-radius:3px; padding:4px 6px; max-width:100%; } select:disabled { color:var(--dim); border-color:var(--tick); background:none; opacity:1; }
+  :focus-visible { outline:2.5px solid var(--blue); outline-offset:2px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  header { justify-content:space-between; margin-bottom:10px; }
+  .small { font-size:13px; color:var(--soft); } .ok { color:var(--good); font-weight:600; } .error { color:var(--bad); font-weight:600; }

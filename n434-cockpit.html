@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>N434 - cockpit</title>
+<style>
+  /* COMMON base.css */
+  /* the colours of the screen of the FM-1 (app_draw.inc) */
+  :root { color-scheme:light; --panel:#ece9e0; --bar:#dad6ca; --line:#cec9bc; --blue:#2654a4; --red:#c4161c; --ink:#24262e; --slot:#46464c; --tick:#a09c92; --dim:#7c4414; --sel:#eed4ac; --cap:#f2eace;
+    --field:#fbfaf5; --soft:#4c4a48; --good:#1c6630; --bad:#a81016; --lamp:#cebeb8; --mark:#2654a4; --stop:#c4161c; --disp:#141010; --seg:#ff2c1c; --segoff:#2a1210; --dtext:#f0ece2; --ddim:#c4bcb2; --mono:ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", Menlo, monospace; }
+  html { overflow-y:scroll; scrollbar-color:var(--slot) var(--bar); }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bar); color:var(--ink); font:15px/1.45 system-ui, "Segoe UI", sans-serif; }
+  main { max-width:1280px; margin:0 auto; padding:16px 18px 90px; }
+  h1 { font:700 28px/1 var(--mono); font-style:italic; margin:0 0 6px; letter-spacing:.02em; } h1 span { color:var(--red); }
+  h2 { font:italic 700 16px/1.3 var(--mono); text-transform:uppercase; margin:0; color:var(--red); }
+  p { margin:0; }
+  button { font:600 14px/1.4 var(--mono); background:var(--blue); color:#fff; border:0; border-radius:3px; padding:8px 13px; cursor:pointer; }
+  button.second { background:var(--cap); color:var(--ink); box-shadow:inset 0 0 0 1.5px var(--slot); }
+  button:disabled, select:disabled, input:disabled { cursor:default; } button:disabled { opacity:.45; }
+  select { font:14px/1.4 var(--mono); background:var(--field); color:var(--ink); border:1.5px solid var(--slot); border-radius:3px; padding:4px 6px; max-width:100%; } select:disabled { color:var(--dim); border-color:var(--tick); background:none; opacity:1; }
+  :focus-visible { outline:2.5px solid var(--blue); outline-offset:2px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  header { justify-content:space-between; margin-bottom:10px; }
+  .small { font-size:13px; color:var(--soft); } .ok { color:var(--good); font-weight:600; } .error { color:var(--bad); font-weight:600; }
+  /* COMMON END */
+  #cp { background:var(--bar); display:flex; flex-direction:column; -webkit-tap-highlight-color:transparent; overscroll-behavior:contain; }
+  @media (max-height:700px) { #cp:not(:fullscreen) #foot { order:-1; margin:0; } }
+  #now { display:grid; grid-template-columns:1.2fr 1fr auto; gap:10px 18px; align-items:center; background:var(--disp); color:var(--dtext); padding:10px 14px; border-radius:4px; border-bottom:4px solid var(--blue); margin:10px 0; }
+  #now :focus-visible { outline-color:var(--dtext); }
+  .num { display:flex; gap:14px; align-items:center; min-width:0; } .num > div { min-width:0; flex:1; } .num i { font:italic 700 54px/1 var(--mono); color:var(--seg); min-width:36px; } #n_next { font-size:42px; color:var(--dtext); }
+  .num b { font:700 14px/1.3 var(--mono); display:block; min-height:18px; overflow-wrap:anywhere; } .num span { font-size:13px; color:var(--ddim); display:block; min-height:19px; }
+  #steps { display:grid; grid-template-columns:repeat(16, 1fr); gap:3px; margin-top:5px; } #steps i { height:7px; min-width:0; background:#3a2320; } #steps i:nth-child(4n+1) { background:#5a3a34; } #steps .on { background:var(--seg) !important; }
+  .btns { display:flex; gap:7px; flex-wrap:wrap; } #cp button { min-height:44px; touch-action:manipulation; user-select:none; -webkit-user-select:none; } #cp button.on { background:var(--stop); color:#fff; box-shadow:none; }
+  #cols { display:grid; grid-template-columns:1fr 1.15fr 1.05fr; gap:10px; min-height:clamp(440px, calc(100vh - 305px), 640px); } section { background:var(--panel); border-radius:4px; padding:10px 12px 12px; display:flex; flex-direction:column; gap:9px; min-width:0; }
+  .head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; } .head span { font:13px/1.3 var(--mono); color:var(--soft); }
+  #mix { display:grid; grid-template-columns:repeat(4, 1fr); gap:7px; flex:1; } .ch { display:flex; flex-direction:column; gap:6px; text-align:center; min-width:0; } .ch button { padding:6px 2px; font-size:13px; } .ch output, .ch small { font:600 13px/1.3 var(--mono); } .ch small { color:var(--soft); min-height:17px; }
+  #cp .ch .pick[aria-pressed=true] { background:var(--sel); box-shadow:inset 0 0 0 2.5px var(--red); color:var(--ink); }
+  .fd { flex:1 0 160px; height:160px; display:flex; justify-content:center; gap:9px; touch-action:none; cursor:ns-resize; } .fd input { writing-mode:vertical-lr; direction:rtl; width:30px; height:auto; min-height:0; align-self:stretch; margin:0; }
+  .drag input { pointer-events:none; accent-color:var(--blue); } .mt { display:flex; flex-direction:column-reverse; gap:2px; width:11px; } .mt i { flex:1; background:var(--line); } .mt .g { background:#288c3c; } .mt .y { background:#e8b000; } .mt .r { background:#e01c1c; }
+  #pads { display:grid; grid-template-columns:repeat(4, 1fr); gap:7px; flex:1; } #pads button { min-height:58px; padding:4px 2px; font-size:13px; touch-action:none; }
+  #order { display:flex; flex-wrap:wrap; gap:6px; max-height:98px; overflow-y:auto; } #order button { min-width:48px; } #order .next { background:var(--sel); box-shadow:inset 0 0 0 2.5px var(--slot); }
+  #xy { position:relative; flex:1; min-height:130px; background:var(--field); border:1.5px solid var(--slot); border-radius:3px; touch-action:none; cursor:crosshair; } #xy::before { content:""; position:absolute; left:50%; top:0; bottom:0; border-left:1.5px dashed var(--slot); }
+  #dot { position:absolute; left:50%; top:100%; width:30px; height:30px; margin:-15px; border-radius:50%; background:var(--stop); border:3px solid #fff; box-shadow:0 0 0 1.5px var(--slot); } #xy span { position:absolute; bottom:3px; font-size:13px; color:var(--soft); pointer-events:none; } #xy.off { opacity:.55; }
+  .four { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; } .four button { padding:4px 2px; font-size:13px; }
+  #sl { display:grid; grid-template-columns:1fr 1fr; gap:4px 16px; } .sl { display:grid; grid-template-columns:44px 1fr 28px; gap:6px; align-items:center; min-height:36px; font:600 13px/1.2 var(--mono); touch-action:none; cursor:ew-resize; } .sl input { width:100%; min-width:0; margin:0; } .sl output { text-align:right; }
+  #scr:not([hidden]) { display:flex; gap:14px; align-items:center; flex-wrap:wrap; background:var(--panel); border-radius:4px; padding:12px; margin-top:10px; } #lcd { width:480px; max-width:100%; image-rendering:pixelated; border:8px solid #17181b; border-radius:6px; background:#17181b; } #scr p { flex:1 1 200px; }
+  #foot { margin-top:10px; justify-content:space-between; }
+  #cp:fullscreen { display:flex; flex-direction:column; padding:8px; overflow:auto; } #cp:fullscreen #now { margin:0 0 8px; } #cp:fullscreen #cols { flex:1; } #cp:fullscreen #lcd { width:240px; }
+  .hide { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  @media (max-width:960px) { .fd { flex-basis:230px; } #cols { grid-template-columns:1fr 1fr; } #cols section:last-child { grid-column:1 / -1; } #now { grid-template-columns:1fr 1fr; } #now .btns { grid-column:1 / -1; } }
+  @media (max-width:620px) { #cols, #now { grid-template-columns:1fr; } #sl { grid-template-columns:1fr; } }
+  @media (max-width:360px) { .ch button { font-size:10px; } #pads button { font-size:10px; } .ch { overflow:hidden; } #mix, #pads { gap:3px; } }
+</style>
+</head>
+<body>
+<main>
+  <header class="row alone">
+    <div><h1>N<span>434</span> - cockpit</h1><p class="small">Beta. The FM-1 on a big screen, to play live.</p></div>
+    <div class="row">
+      <select id="out" aria-label="MIDI output, to the FM-1"></select><select id="in" aria-label="MIDI input, from the FM-1"></select>
+      <button id="connect">Connect</button>
+    </div>
+  </header>
+  <div class="alone"><p id="status" class="small" role="status">Connect the FM-1 with USB, switch N434 on and click Connect (Chrome or Edge). Close other MIDI programs first.</p></div>
+  <div id="cp">
+    <div id="now" role="group" aria-label="Numbers">
+      <div class="num"><i id="n_now">-</i><div><b id="t_now"></b><span id="where"></span><div id="steps" aria-hidden="true"></div></div></div>
+      <div class="num"><i id="n_next">-</i><div><b id="t_next"></b><span id="when"></span></div></div>
+      <div class="btns"><button id="live" class="second" aria-pressed="false">LIVE</button><button id="play">Play</button><button id="ready">Ready</button><button id="off" class="second">Call off</button><button id="line" class="second" aria-pressed="false">Loop line</button><button id="bar" class="second" aria-pressed="false">Loop bar</button></div>
+    </div>
+    <div id="cols">
+      <section role="group" aria-label="Mix"><div class="head"><h2>Mix</h2><span id="cpu"></span></div><div id="mix"></div>
+        <div class="row"><button id="slow" class="second" aria-label="Tempo down">-</button><b id="bpm"></b><button id="fast" class="second" aria-label="Tempo up">+</button></div></section>
+      <section role="group" aria-label="Pads and next number"><div class="head"><h2>Pads</h2><span id="kit"></span></div><div id="pads"></div><div class="head"><h2>Next number</h2></div><div id="order"></div></section>
+      <section role="group" aria-label="Effects and groove"><div class="head"><h2>Live FX</h2><span id="fx"></span></div>
+        <div id="xy" tabindex="0" role="slider" aria-label="Filter. Left and right: filter, up and down: resonance, Home: off" aria-valuemin="-64" aria-valuemax="64" aria-valuenow="0"><div id="dot"></div><span style="left:6px">duller</span><span style="right:6px">thinner</span></div>
+        <div class="four" id="throws"><button id="flat" class="second">Filter off</button></div>
+        <div class="head"><h2>Groove</h2></div><div class="four" id="feel"></div><div id="sl"></div></section>
+    </div>
+    <div id="scr" hidden><canvas id="lcd" width="240" height="240" role="img" aria-label="The screen of the FM-1"></canvas><p class="small">The screen of the FM-1, as it is now. It sends a lot of data: close it when the rest reacts slowly.</p></div>
+    <div id="foot" class="row"><span id="said" class="small"></span><div class="btns"><button id="screen" class="second" aria-expanded="false">FM-1 screen</button><button id="full" class="second">Full screen</button></div></div>
+  </div>
+</main>
+<div id="spoken" class="hide" aria-live="polite"></div>
+<script>
+// PROTOCOL BEGIN - also used by the test (tests/n434/cockpit_page_test.js)
+// COMMON ask.js
+const TAG = [0x7D, 0x4E, 0x34];            // 7D 'N' '4'
+const OK = 0, OTHER_TRACK = 1, LOCKED = 3;
+const two = v => [v & 127, v >> 7 & 127], rd2 = (r, i) => r[i] | r[i + 1] << 7;
+const text = (r, i) => { let s = ''; while (r[i]) s += String.fromCharCode(r[i++]); return [s, i + 1]; };
+
+// link: { send(bytes), wait(ms) -> Promise<bytes|null> } ; every question gets one answer with the same cmd, and the next one waits for it
+async function ask(link, cmd, body = [], good = () => true, timeout = 500, tries = 6) {
+  for (let t = 0; t < tries; t++) {
+    link.send([0xF0, ...TAG, cmd, ...body, 0xF7]);
+    const end = Date.now() + timeout;
+    for (let left; (left = end - Date.now()) > 0;) {
+      const r = await link.wait(left);
+      if (!r) { if (globalThis.TRIPS) TRIPS(cmd); break; }
+      if (r[0] === 0xF0 && TAG.every((b, i) => r[1 + i] === b) && r[4] === cmd && good(r)) { if (globalThis.TRIPS) TRIPS(cmd, r, Date.now() + timeout - end); return r; }   // (else a late answer to an earlier try)
+    }
+  }
+  throw new Error('No answer from the FM-1.');
+}
+// the name and version of the firmware (as n434-backup.html asks it); '' when it does not say
+async function getVersion(link) {
+  try { const r = await ask(link, 0, [], undefined, 500, 3); let i = 8 + 4 * r[7], s = ''; while (r[i] && r[i] !== 0xF7) s += String.fromCharCode(r[i++]); return s; } catch (e) { return ''; }
+}
+// COMMON END
+// firmware/src/n434/app_cockpit.inc says what is in the messages
+const LEVEL = 0, MUTE = 1, FILTER = 2, RESO = 3, THROW = 4, FEEL = 5, AMOUNT = 6, HUMAN = 7, LATE = 8, TEMPO = 9;
+const DO_LIVE = 0, DO_PLAY = 1, DO_READY = 2, DO_NEXT = 3, DO_LOOP = 4;
+const FAST = 150, TRIES = 14;                        // (ms; on stage a lost message is asked again soon. Seldom the FM-1 is busy for longer: then the late answer counts)
+async function getState(link, screen = 0, tries = TRIES) {
+  const r = await ask(link, 0x31, [screen], undefined, FAST, tries);
+  if (r[5] !== 1) throw new Error('This page does not fit the version of N434 on the FM-1.');
+  let i = 6; const n = () => r[i++], n2 = () => n() | n() << 7, four = () => [n(), n(), n(), n()], bits = (v, k) => Array.from({ length: k }, (_, j) => !!(v >> j & 1)), f = n();
+  const s = { live: !!(f & 2), rec: !!(f & 4), asks: !!(f & 16), run: !!(f & 32), trk: n(), tempo: n2(), level: four(), mute: bits(n(), 4), runs: bits(n(), 4), meter: four(), filter: n2() - 64, reso: n(), throws: bits(n(), 3),
+    feel: n(), amount: n(), human: n(), late: four(), pads: bits(n2(), 11), now: n(), next: n(), when: n(), loop: n(), song: n(), line: n(), pass: n(), times: n(), lines: n(), step: n(), rhythm: n2(), kit: n(), pat: [n(), n(), n()], cpu: n(), seq: n(), pos: n() };
+  if (r[i] !== 0xF7) throw new Error('This page does not fit the version of N434 on the FM-1.');
+  return s;
+}
+const move = async (link, what, trk, v) => { const q = [what, trk, ...two(v)]; return (await ask(link, 0x32, q, r => q.every((x, i) => r[5 + i] === x), FAST, TRIES))[9]; };
+const pad = async (link, seq, i, down) => (await ask(link, 0x33, [seq, i, down ? 1 : 0], r => r[5] === seq, FAST, TRIES))[6];
+const act = async (link, seq, what, v) => (await ask(link, 0x34, [seq, what, v], r => r[5] === seq, FAST * 4, TRIES))[6];
+async function getOrder(link) { const r = await ask(link, 0x35); return { list: r[5], all: r.slice(7, 7 + r[6]) }; }
+async function getNames(link) {                      // of each SETUP the three sounds; '' = no SETUP
+  const o = [];
+  for (let k = 0; k < 5; k++) { const r = await ask(link, 0x1A, [k], r => r[5] === k); for (let i = 6, j = 0; j < 4; j++) { const n = []; for (let t = 0; t < 3; t++) { let s; [s, i] = text(r, i); n.push(s); } o.push(n.join() === ',,' ? null : n); } }
+  return o;
+}
+async function getRhythms(link, part) { const r = await ask(link, 0x2F, [part], r => r[5] === part), o = []; for (let i = 6, k = 0; k < 8; k++) { let s; [s, i] = text(r, i + 1); o.push(s); } return o; }
+// a row of the screen of the FM-1 into px (240 x 240, RGBA); screen_mirror/README.md. False = not such a message
+function putRow(d, px) {
+  if (d[1] !== 0x7D || d[2] !== 0x46 || d[3] !== 0x53 || d[4] !== 1 || d.length < 10) return false;
+  const y = d[5] | d[6] << 7; let x = d[7] | d[8] << 7;
+  if (y > 239) return false;
+  for (let i = 9; i + 3 < d.length; i += 4) { const c = d[i + 1] | d[i + 2] << 7 | d[i + 3] << 14, v = 0xFF000000 | (c << 3 & 0xF8 | c >> 2 & 7) << 16 | (c >> 3 & 0xFC | c >> 9 & 3) << 8 | (c >> 8 & 0xF8 | c >> 13 & 7); for (let n = d[i]; n-- && x < 240; x++) px[y * 240 + x] = v; }
+  return true;
+}
+// PROTOCOL END
+
+if (typeof document !== 'undefined') {
+  // COMMON link.js
+  const $ = id => document.getElementById(id), el = (t, a = {}, ...kids) => { const e = Object.assign(document.createElement(t), a); e.append(...kids); return e; };
+  let midi = null, waiter = null, chain = Promise.resolve(), jobs = 0;   // one thing at a time goes to the FM-1
+  const inbox = [];
+  const say = (t, cls) => { if ($('status').textContent !== t) $('status').textContent = t; $('status').className = cls || 'small'; };   // (a screen reader reads it at every change)
+  const speak = t => { $('spoken').textContent = ''; setTimeout(() => { $('spoken').textContent = t; }, 60); };
+  const link = {
+    send: b => { inbox.length = 0; const o = midi.outputs.get($('out').value); if (!o) throw new Error('The FM-1 is gone. Connect it again.'); o.send(b); },
+    wait: ms => new Promise(res => {
+      if (inbox.length) return res(inbox.shift());
+      const t = setTimeout(() => { waiter = null; res(null); }, ms);
+      waiter = m => { clearTimeout(t); waiter = null; res(m); };
+    }),
+  };
+  function onMsg(e) { const d = Array.from(e.data); if (d[0] !== 0xF0) return; if (d[2] !== 0x4E) { if (link.rows) link.rows(d); return; } if (waiter) waiter(d); else inbox.push(d); }
+  function fill() {
+    for (const [sel, ports] of [[$('out'), midi.outputs], [$('in'), midi.inputs]]) {
+      const keep = sel.value; sel.replaceChildren();
+      for (const p of ports.values()) { sel.append(el('option', { value: p.id, textContent: p.name })); if (p.id === keep || (!keep && /fm-?1|m-?vave|dinghy|n434/i.test(p.name))) sel.value = p.id; }
+    }
+    for (const p of midi.inputs.values()) p.onmidimessage = p.id === $('in').value ? onMsg : null;
+  }
+  async function open() {
+    try {
+      if (!navigator.requestMIDIAccess) throw new Error(globalThis.isSecureContext === false ? 'The browser gives no MIDI to a page that is opened this way (' + location.protocol + '). Open it in another way, or on a computer.' : 'This browser has no Web MIDI: use Chrome or Edge.');
+      if (!midi) { midi = await navigator.requestMIDIAccess({ sysex: true }); midi.onstatechange = fill; }
+      fill(); say('Connecting…'); await Promise.all([midi.inputs.get($('in').value), midi.outputs.get($('out').value)].map(p => p && p.open && p.open().catch(() => {})));   // (the browser opens a port by itself too, but maybe after the first answer)
+      return true;
+    } catch (e) { say(e.message, 'error'); return false; }
+  }
+  // COMMON END
+  const T = ['BASS', 'CHORDS', 'LEAD', 'DRUMS'], P = ['FILL', 'STUTTER', 'KICK', 'SNARE', 'HATS', 'PERC', 'RANDOM', 'ORIGINAL', '< PATT', 'PATT >', 'RESTART'], F = [['OFF', 'Straight'], ['LAID', 'Laid back'], ['LAZY', 'Lazy snare'], ['STUM', 'Stumble']];
+  const HOLD = [0, 1, 6, 8, 9], nap = ms => new Promise(r => setTimeout(r, ms));
+  let st = null, names = [], order = { list: 0, all: [] }, rhy = [], seq = 0, screen = 0, timer = 0, last = 0, noted = 0;   // st: what the FM-1 said last; screen: 0 off, 1 on, 2 all of it again
+  // ---- to the FM-1, one thing at a time: first what you tapped, then what you turned (only the last value of each), and in between how it stands
+  const taps = [], turns = new Map(), mine = new Map(); let busy = false;   // mine: what you turn yourself; the FM-1 doesn't move that until a moment after
+  const seqNext = () => seq = seq % 127 + 1;
+  function fail(e) {
+    if (/^No answer|gone/.test(e.message)) { st = null; taps.length = 0; turns.clear(); mine.clear(); say(e.message + ' Is N434 on (v1.10 or newer), are the right ports chosen, and is no other MIDI program open? The music goes on without this page.', 'error'); }
+    else say(e.message, 'error');
+    draw();
+  }
+  const no = 'Not now: the FM-1 is recording, or asks something on its screen.';
+  async function pump(look) {
+    if (busy || !st) return;
+    busy = true; $('connect').dataset.busy = ++jobs;
+    try {
+      while (taps.length || turns.size) {
+        if (taps.length) { const [f, bad] = taps.shift(), rc = await f(); if (rc !== OK) note(rc === LOCKED ? st.live || st.rec || st.asks ? no : 'Switch LIVE on first.' : bad || 'That did not work.'); continue; }
+        const [k, [what, t, v]] = turns.entries().next().value; turns.delete(k);
+        const rc = await move(link, what, t, v); if (rc === LOCKED) { mine.delete(k); note(what === TEMPO ? 'The MIDI clock sets the tempo.' : what < FILTER || what > THROW || st.live ? no : 'Switch LIVE on first.'); }
+      }
+      if (look) {
+        const was = st, s = await getState(link, screen), t = performance.now(); if (screen === 2) screen = 1;
+        if (s.live !== was.live || t - last > 1500) { order = await getOrder(link); if (t - last > 1500) names = await getNames(link); }   // (back on this tab: something may have been stored)
+        const p = s.rhythm >> 3; if (!rhy[p] && p < 22) rhy[p] = await getRhythms(link, p);
+        last = performance.now(); st = s; draw(); if (s.live !== was.live || s.asks !== was.asks || s.rec !== was.rec) tell();
+      }
+    } catch (e) { fail(e); } finally { busy = false; $('connect').dataset.busy = --jobs || ''; }
+    if (taps.length || turns.size) pump();
+  }
+  const visible = () => !document.hidden && ($('cp').offsetParent || document.fullscreenElement === $('cp'));
+  async function poll() { clearTimeout(timer); if (!st) return; const t = performance.now(); if (visible()) await pump(true); if (st) { clearTimeout(timer); timer = setTimeout(poll, visible() ? Math.max(8, 50 - (performance.now() - t)) : 300); } }
+  const tap = (f, bad) => { if (!st) return; taps.push([f, bad]); pump(); };
+  const turn = (what, t, v) => { if (!st) return; const k = what * 4 + t; mine.set(k, [v, performance.now()]); turns.set(k, [what, t, v]); draw(); pump(); };
+  const val = (what, t, v) => { const m = mine.get(what * 4 + t); if (!m) return v; if (m[2] || performance.now() - m[1] < 300 || turns.has(what * 4 + t)) return m[0]; mine.delete(what * 4 + t); return v; };
+  const grip = (k, on) => { const m = mine.get(k); if (on && !m) mine.set(k, [null, 0, true]); else if (m) { m[2] = on; m[1] = performance.now(); if (m[0] === null && !on) mine.delete(k); } };
+  function note(t) { $('said').textContent = t; clearTimeout(noted); noted = setTimeout(() => { $('said').textContent = ''; }, 3000); speak(t); }
+  const tell = () => { if (st) say(st.asks ? 'Your edits are not saved: the FM-1 asks what to do. On the FM-1, SAVE stores them, KNOB 4 to the right goes on without.' : st.rec ? 'Connected. The FM-1 is recording: you can only look.' : st.live ? 'Connected. LIVE is on.' : 'Connected. LIVE is off: mix, pads and groove work, numbers and filter wait for LIVE.', st.asks ? 'error' : 'ok'); };
+  // ---- the parts of the page
+  $('steps').append(...Array.from({ length: 16 }, () => el('i')));
+  const ch = T.map((t, k) => {
+    const c = { pick: el('button', { className: 'second pick', textContent: t, onclick: () => tap(async () => (await ask(link, 0x14, [k]))[5]) }), in: el('input', { type: 'range', min: 0, max: 127, ariaLabel: 'Volume ' + t }), out: el('output'), small: el('small'), mute: el('button', { className: 'second', textContent: 'MUTE', ariaLabel: 'Mute ' + t, onclick: () => turn(MUTE, k, val(MUTE, k, st && st.mute[k] ? 1 : 0) ? 0 : 1) }), mt: el('div', { className: 'mt' }, ...Array.from({ length: 14 }, () => el('i'))) };
+    c.pick.setAttribute('aria-label', 'Knobs and keys: ' + t); c.mt.setAttribute('aria-hidden', 'true'); const fd = el('div', { className: 'fd drag' }, c.in, c.mt); slide(fd, c.in, LEVEL, k, true); $('mix').append(el('div', { className: 'ch' }, c.pick, c.small, fd, c.out, c.mute)); return c;
+  });
+  const pads = P.map((t, i) => {
+    const b = el('button', { className: 'second', textContent: t }); let down = 0;   // (more than one finger: each pad on its own)
+    const go = on => { if (!!down === on) return; down = on; b.classList.toggle('on', on || (st && st.pads[i])); const q = seqNext(); tap(() => pad(link, q, i, on)); };
+    b.onpointerdown = e => { if (e.button) return; b.setPointerCapture(e.pointerId); go(true); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => go(false); b.oncontextmenu = e => e.preventDefault();
+    b.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) go(true); } }; b.onkeyup = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); go(false); } }; b.onblur = () => go(false);
+    b.onclick = e => { if (!e.detail && !e.pointerType) { go(true); go(false); } };   // (a screen reader clicks without a mouse or a key)
+    b.held = () => !!down; if (HOLD.includes(i)) b.title = 'As long as you hold it'; $('pads').append(b); return b;
+  });
+  const sliders = [['Amount', AMOUNT, 0, 100, 10], ['Human', HUMAN, 0, 10, 1], ...T.map((t, k) => ['Late ' + ['BASS', 'CHRD', 'LEAD', 'DRUM'][k], LATE, k, 12, 1])].map(([t, what, k, max, step]) => {
+    const i = el('input', { type: 'range', min: 0, max, step, ariaLabel: what === LATE ? 'Late ' + T[k] : t }), o = el('output'), l = el('div', { className: 'sl drag' }, el('span', { textContent: t }), i, o); slide(l, i, what, k, false); $('sl').append(l); return [i, o, what, k];
+  });
+  const feels = F.map(([t, s], i) => { const b = el('button', { className: 'second', textContent: t, title: s, onclick: () => turn(FEEL, 0, i) }); b.setAttribute('aria-label', 'Feel: ' + s); $('feel').append(b); return b; });
+  const throws = [0, 1, 2].map(k => { const b = el('button', { className: 'second', textContent: 'Throw ' + ['BASS', 'CHRD', 'LEAD'][k], onclick: () => tap(() => move(link, THROW, k, 0)) }); b.setAttribute('aria-label', 'Throw ' + T[k] + ' into the reverb or delay for a bar'); $('throws').append(b); return b; });
+  // a slider goes along with the finger from where it stands: touching it doesn't make it jump. More fingers, more sliders. The arrows work too
+  function slide(box, inp, what, k, up) {
+    let from = null; const key = what * 4 + k, max = +inp.max, step = +inp.step || 1;
+    box.onpointerdown = e => { if (e.button || !st) return; e.preventDefault(); inp.focus({ preventScroll: true }); box.setPointerCapture(e.pointerId); from = [up ? e.clientY : e.clientX, +inp.value]; grip(key, true); };
+    box.onpointermove = e => { if (!from) return; const r = inp.getBoundingClientRect(), d = up ? (from[0] - e.clientY) / r.height : (e.clientX - from[0]) / Math.max(r.width, 150), v = Math.max(0, Math.min(max, Math.round((from[1] + d * max) / step) * step)); if (v !== +inp.value) turn(what, k, v), grip(key, true); };
+    box.onpointerup = box.onpointercancel = box.onlostpointercapture = () => { if (from) { from = null; grip(key, false); } };
+    inp.oninput = () => turn(what, k, +inp.value);
+  }
+  { const xy = $('xy'), kf = FILTER * 4, kr = RESO * 4; let on = false;
+    const to = e => { const r = xy.getBoundingClientRect(); let f = Math.round((e.clientX - r.left) / r.width * 128) - 64; f = Math.abs(f) < 4 ? 0 : Math.max(-64, Math.min(64, f)); turn(FILTER, 0, f + 64); turn(RESO, 0, Math.max(0, Math.min(127, Math.round((r.bottom - e.clientY) / r.height * 127)))); grip(kf, true); grip(kr, true); };
+    xy.onpointerdown = e => { if (e.button || !st) return; if (!st.live) { note('Switch LIVE on first.'); return; } xy.setPointerCapture(e.pointerId); on = true; to(e); }; xy.onpointermove = e => { if (on) to(e); };
+    xy.onpointerup = xy.onpointercancel = xy.onlostpointercapture = () => { if (on) { on = false; grip(kf, false); grip(kr, false); } };
+    xy.onkeydown = e => { const d = { ArrowLeft: [-4, 0], ArrowRight: [4, 0], ArrowUp: [0, 4], ArrowDown: [0, -4] }[e.key]; if (!st || (!d && e.key !== 'Home')) return; e.preventDefault(); if (!st.live) { note('Switch LIVE on first.'); return; }
+      if (!d) turn(FILTER, 0, 64); else if (d[0]) turn(FILTER, 0, Math.max(0, Math.min(128, val(FILTER, 0, st.filter + 64) + d[0]))); else turn(RESO, 0, Math.max(0, Math.min(127, val(RESO, 0, st.reso) + d[1]))); };
+    $('flat').onclick = () => turn(FILTER, 0, 64); }
+  const doing = (what, v, bad) => { const q = seqNext(); tap(() => act(link, q, what, v), bad); };
+  $('live').onclick = () => doing(DO_LIVE, st.live ? 0 : 1, 'There are no SETUPs yet: store one first.');
+  { let t = 0, done = false; const b = $('play'), start = () => { done = false; if (st && st.run && st.live) t = setTimeout(() => { done = true; doing(DO_PLAY, 0); }, 500); }, end = () => clearTimeout(t);   // in LIVE it stops when you hold it, as on the FM-1
+    b.onpointerdown = e => { if (!e.button) start(); }; b.onpointerup = b.onpointercancel = b.onpointerleave = b.onblur = end; b.oncontextmenu = e => e.preventDefault(); b.onkeydown = e => { if ((e.key === ' ' || e.key === 'Enter') && st && st.run && st.live) { e.preventDefault(); if (!e.repeat) start(); } }; b.onkeyup = e => { if (e.key === ' ' || e.key === 'Enter') { end(); if (!done && st && st.run && st.live) note('Hold it for half a second to stop.'); } };
+    b.onclick = () => { if (done) { done = false; return; } if (st.run && st.live) note('Hold it for half a second to stop.'); else doing(DO_PLAY, st.run ? 0 : 1); }; }
+  $('ready').onclick = () => doing(DO_READY, st.when === 2 ? 2 : 1); $('off').onclick = () => doing(DO_READY, 0);
+  $('line').onclick = () => doing(DO_LOOP, st.loop === 1 ? 0 : 1); $('bar').onclick = () => doing(DO_LOOP, st.loop === 2 ? 0 : 2);
+  const tempo = d => { const v = val(TEMPO, 0, st.tempo); turn(TEMPO, 0, Math.max(200, Math.min(2500, (d < 0 ? Math.ceil(v / 10) : Math.floor(v / 10)) * 10 + d * 10))); }; $('slow').onclick = () => tempo(-1); $('fast').onclick = () => tempo(1);
+  // ---- what is on the page
+  const put = (e, t) => { if (e.textContent !== t) e.textContent = t; }, on = (b, x) => { if (b.getAttribute('aria-pressed') !== String(!!x)) { b.setAttribute('aria-pressed', !!x); b.classList.toggle('on', !!x); } };
+  const num = n => !n ? '-' : n > 20 ? 'D' + (n - 20) : String(n), title = n => !n ? '' : n > 20 ? 'Demo song ' + (n - 20) : names[n - 1] ? names[n - 1].join(' / ') : '';
+  const drum = n => (n < 88 ? 'd' : 'U') + String(n % 88 + 1).padStart(2, '0'); let lights = '', chips = '';
+  function draw() {
+    const s = st, lock = !s || s.rec || s.asks, live = !!s && s.live && !lock;
+    for (const b of [...pads, ...feels, ...ch.flatMap(c => [c.in, c.mute]), ...sliders.map(x => x[0]), $('live'), $('play'), $('slow'), $('fast')]) if (b.disabled !== lock) b.disabled = lock;
+    for (const c of ch) c.pick.disabled = lock;
+    $('ready').disabled = !live || !s.next || s.when === 3; $('off').disabled = !live || !s.when; $('line').disabled = !live || !(s.loop === 1 || (s.run && s.song)); $('bar').disabled = !live || !(s.loop === 2 || s.run);
+    for (const b of [$('flat'), ...throws]) b.disabled = !live; $('xy').classList.toggle('off', !live); $('xy').setAttribute('aria-disabled', !live); $('screen').disabled = !s;
+    if (!s) return;
+    const next = s.next ? order.all[s.next - 1] : 0;
+    put($('n_now'), num(s.now)); put($('t_now'), s.live ? title(s.now) || 'Not from a SETUP' : 'LIVE is off'); put($('n_next'), num(next)); put($('t_next'), !s.live ? '' : next ? title(next) : 'End of the set');
+    put($('where'), (s.loop === 1 ? 'Loop: ' : s.loop === 2 ? 'Loop, one bar: ' : '') + (s.song ? 'line ' + (s.line + 1) + ' of ' + s.lines + (s.times > 1 ? ', ' + (s.pass + 1) + ' of ' + s.times : '') : s.run ? 'patterns' : 'stopped'));
+    put($('when'), !s.live ? '' : ['Not ready yet', 'Ready: after the song', s.song ? 'Ready: end of the line' : 'Ready: after the pattern', 'Ready: next bar'][next ? s.when : 0].replace(next ? '\0' : 'Not ready yet', 'Choose a number below'));
+    put($('ready'), s.when === 2 ? 'At next bar' : 'Ready'); put($('play'), !s.run ? 'Play' : s.live ? 'Hold = stop' : 'Stop'); on($('live'), s.live); on($('line'), s.loop === 1); on($('bar'), s.loop === 2);
+    const at = s.step > 63 ? -1 : s.step % 16; [...$('steps').children].forEach((x, i) => { x.className = i === at ? 'on' : ''; });
+    ch.forEach((c, k) => { const v = val(LEVEL, k, s.level[k]), m = val(MUTE, k, +s.mute[k]); if (+c.in.value !== v && v !== null) c.in.value = v; put(c.out, String(v ?? c.in.value)); on(c.mute, m); if (c.pick.getAttribute('aria-pressed') !== String(s.trk === k)) c.pick.setAttribute('aria-pressed', s.trk === k); put(c.small, k === 3 ? (s.run ? drum(s.rhythm) : '-') : s.pat[k] && s.run ? String.fromCharCode(64 + s.pat[k]) : '-'); });
+    const l = s.meter.join(); if (l !== lights) { lights = l; ch.forEach((c, k) => [...c.mt.children].forEach((x, i) => { const n = i >= s.meter[k] ? '' : i > 12 ? 'r' : i > 9 ? 'y' : 'g'; if (x.className !== n) x.className = n; })); }
+    pads.forEach((b, i) => { const x = b.held() || s.pads[i]; if (b.classList.contains('on') !== x) b.classList.toggle('on', x); if (i > 1 && i < 6 && b.getAttribute('aria-pressed') !== String(s.pads[i])) { b.setAttribute('aria-pressed', s.pads[i]); b.setAttribute('aria-label', 'Mute ' + P[i]); } });
+    const r = rhy[s.rhythm >> 3]; put($('kit'), s.run && r ? drum(s.rhythm) + ' ' + r[s.rhythm & 7] : ''); put($('cpu'), 'CPU ' + s.cpu + '%'); put($('bpm'), (val(TEMPO, 0, s.tempo) / 10).toFixed(1) + ' BPM');
+    const f = (val(FILTER, 0, s.filter + 64) ?? s.filter + 64) - 64, q = val(RESO, 0, s.reso) ?? s.reso; $('dot').style.left = (f + 64) / 1.28 + '%'; $('dot').style.top = 100 - q / 1.27 + '%'; const t = f ? 'Filter ' + (f > 0 ? '+' : '') + f + ', reso ' + q : 'Filter off'; put($('fx'), t); $('xy').setAttribute('aria-valuenow', f); $('xy').setAttribute('aria-valuetext', t);
+    throws.forEach((b, k) => b.classList.toggle('on', s.throws[k])); const fe = val(FEEL, 0, s.feel); feels.forEach((b, i) => on(b, i === fe));
+    for (const [i, o, what, k] of sliders) { const v = val(what, k, what === LATE ? s.late[k] : what === HUMAN ? s.human : s.amount) ?? +i.value; if (+i.value !== v) i.value = v; put(o, String(v)); }
+    const c = s.live + '|' + lock + '|' + order.list + '|' + order.all + '|' + s.next + '|' + s.pos;
+    if (c !== chips) {
+      chips = c; const f = document.activeElement && document.activeElement.parentNode === $('order') ? [...$('order').children].indexOf(document.activeElement) : -1;
+      $('order').replaceChildren(...(s.live ? order.all.map((n, i) => { const b = el('button', { className: 'second' + (i + 1 === s.next ? ' next' : i + 1 === s.pos ? ' on' : ''), textContent: num(n), title: title(n), disabled: lock, onclick: () => doing(DO_NEXT, i) }); b.setAttribute('aria-label', 'Place ' + (i + 1) + ', SETUP ' + n + (i + 1 === s.next ? ', next' : i + 1 === s.pos ? ', plays now' : '')); return b; }) : [el('span', { className: 'small', textContent: 'With LIVE on you choose here what comes next.' })]));
+      if (f >= 0 && $('order').children[f]) $('order').children[f].focus();
+    }
+  }
+  // ---- the screen of the FM-1
+  { const cx = $('lcd').getContext('2d'), im = cx.createImageData(240, 240), px = new Uint32Array(im.data.buffer); let due = false;
+    link.rows = d => { if (!screen || !putRow(d, px) || due) return; due = true; requestAnimationFrame(() => { due = false; cx.putImageData(im, 0, 0); }); };
+    $('screen').onclick = () => { screen = screen ? 0 : 2; globalThis.N434SCREEN = !!screen; $('scr').hidden = !screen; $('screen').setAttribute('aria-expanded', !!screen); $('screen').classList.toggle('on', !!screen); if (screen) $('scr').scrollIntoView({ block: 'nearest' }); }; }
+  // ---- the whole screen, and it stays on
+  if (!$('cp').requestFullscreen) $('full').hidden = true;
+  $('full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : $('cp').requestFullscreen()).catch(() => note('This browser does not allow a full screen here.'));
+  let awake = null; const wake = async () => { try { if (navigator.wakeLock && st && visible() && (!awake || awake.released)) awake = await navigator.wakeLock.request('screen'); else if (awake && !visible()) { awake.release(); awake = null; } } catch (e) {} };
+  document.addEventListener('fullscreenchange', () => { put($('full'), document.fullscreenElement ? 'Leave full screen' : 'Full screen'); wake(); }); document.addEventListener('visibilitychange', wake); setInterval(wake, 5000);
+
+  $('connect').onclick = async () => {
+    if (!await open()) return;
+    for (let i = 0; busy && i < 200; i++) await nap(20);
+    busy = true; clearTimeout(timer); $('connect').dataset.busy = ++jobs; st = null; taps.length = 0; turns.clear(); mine.clear(); rhy = [];
+    try { const s = await getState(link, 0, 10); $('connect').fw = await getVersion(link); order = await getOrder(link); names = await getNames(link); if (screen) screen = 2; seq = s.seq; last = performance.now(); st = s; draw(); tell(); }
+    catch (e) { fail(e); } finally { busy = false; $('connect').dataset.busy = --jobs || ''; }
+    wake(); poll();
+  };
+  $('out').onchange = $('in').onchange = () => { fill(); st = null; clearTimeout(timer); draw(); say('Port changed: click Connect.'); };
+  draw();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+# an edited beat waits while another number is on; editing that one asks first
+5000 btndown 3
+5720 keys 0x100
+5780 keys 0
+5850 btnup 3
+5970 btn 11
+6120 keys 0x1
+6180 keys 0
+6500 shot
+6580 enc 6 1
+6700 keys 0x4
+6760 keys 0
+7080 shot
+12610 shot
+12690 keys 0x4
+12750 keys 0
+13070 shot
+13150 enc 6 -1
+13520 shot
+13600 enc 6 1
+13720 keys 0x4
+13780 keys 0
+14100 shot
+14180 btn 9
+14580 shot
+14660 keys 0x4
+14720 keys 0
+15040 shot
+15120 enc 6 -1
+15490 shot
+15770 end

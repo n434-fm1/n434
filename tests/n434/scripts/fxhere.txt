@@ -1,0 +1,27 @@
+# FX on another track (KNOB 1 brings it here), a second tick keeps the message; PRESETS and back = the edit is back; HOME held + SAVE = undo
+5000 btn 2
+5400 shot
+7330 shot
+7410 enc 2 1
+7560 enc 2 1
+7780 shot
+7860 btn 3
+8010 btn 3
+8160 btn 3
+8560 shot
+8640 btndown 8
+9610 shot
+11440 shot
+11520 btnup 8
+11640 btn 8
+11790 enc 2 3
+12160 shot
+12240 enc 6 1
+12610 shot
+12690 enc 6 -1
+13060 shot
+13140 btndown 8
+13860 btn 9
+14110 btnup 8
+14480 shot
+14760 end

@@ -1,0 +1,13 @@
+# INS-FX
+4000 btn 2
+4100 enc 2 1
+4200 enc 3 8
+4400 shot
+4500 enc 3 1
+4700 shot
+4800 enc 3 20
+4900 enc 4 64
+5100 shot
+5200 enc 0 1
+5400 shot
+6000 end

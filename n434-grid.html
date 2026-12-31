@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>N434 - drum grid</title>
+<style>
+  /* COMMON base.css */
+  /* the colours of the screen of the FM-1 (app_draw.inc) */
+  :root { color-scheme:light; --panel:#ece9e0; --bar:#dad6ca; --line:#cec9bc; --blue:#2654a4; --red:#c4161c; --ink:#24262e; --slot:#46464c; --tick:#a09c92; --dim:#7c4414; --sel:#eed4ac; --cap:#f2eace;
+    --field:#fbfaf5; --soft:#4c4a48; --good:#1c6630; --bad:#a81016; --lamp:#cebeb8; --mark:#2654a4; --stop:#c4161c; --disp:#141010; --seg:#ff2c1c; --segoff:#2a1210; --dtext:#f0ece2; --ddim:#c4bcb2; --mono:ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", Menlo, monospace; }
+  html { overflow-y:scroll; scrollbar-color:var(--slot) var(--bar); }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bar); color:var(--ink); font:15px/1.45 system-ui, "Segoe UI", sans-serif; }
+  main { max-width:1280px; margin:0 auto; padding:16px 18px 90px; }
+  h1 { font:700 28px/1 var(--mono); font-style:italic; margin:0 0 6px; letter-spacing:.02em; } h1 span { color:var(--red); }
+  h2 { font:italic 700 16px/1.3 var(--mono); text-transform:uppercase; margin:0; color:var(--red); }
+  p { margin:0; }
+  button { font:600 14px/1.4 var(--mono); background:var(--blue); color:#fff; border:0; border-radius:3px; padding:8px 13px; cursor:pointer; }
+  button.second { background:var(--cap); color:var(--ink); box-shadow:inset 0 0 0 1.5px var(--slot); }
+  button:disabled, select:disabled, input:disabled { cursor:default; } button:disabled { opacity:.45; }
+  select { font:14px/1.4 var(--mono); background:var(--field); color:var(--ink); border:1.5px solid var(--slot); border-radius:3px; padding:4px 6px; max-width:100%; } select:disabled { color:var(--dim); border-color:var(--tick); background:none; opacity:1; }
+  :focus-visible { outline:2.5px solid var(--blue); outline-offset:2px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  header { justify-content:space-between; margin-bottom:10px; }
+  .small { font-size:13px; color:var(--soft); } .ok { color:var(--good); font-weight:600; } .error { color:var(--bad); font-weight:600; }
+  /* COMMON END */
+  #top { display:flex; gap:8px 12px; flex-wrap:wrap; align-items:center; background:var(--disp); color:var(--dtext); padding:10px 14px; border-radius:4px; border-bottom:4px solid var(--blue); margin:10px 0 12px; }
+  #top :focus-visible { outline-color:var(--dtext); } #top label { font-size:14px; } #count { color:var(--ddim); font-size:14px; margin-right:auto; } #play { background:var(--stop); min-width:74px; }
+  #tools, #place { gap:8px; margin-bottom:10px; } #tools button, #place button { padding:6px 11px; } #tools label, #place label { font-size:14px; } #vel { width:130px; vertical-align:middle; accent-color:var(--blue); } #velv { display:inline-block; width:30px; font:600 14px/1 var(--mono); text-align:right; }
+  #place { background:var(--panel); border-radius:4px; padding:8px 12px; } #place span { font:700 14px/1.4 var(--mono); } #place i { flex-basis:12px; }
+  #ask { background:var(--sel); border-left:4px solid var(--red); padding:10px 12px; margin:0 0 10px; } #ask p { font-size:14px; margin-bottom:8px; } [hidden] { display:none !important; }
+  #box { overflow-x:auto; background:var(--field); border:1.5px solid var(--slot); border-radius:3px; position:relative; }
+  #grid { outline-offset:-3px !important; user-select:none; min-width:max-content; position:relative; }
+  .line { display:flex; border-bottom:1px solid var(--line); } .line > b { position:sticky; left:0; z-index:2; flex:0 0 158px; font:600 13px/30px var(--mono); padding-left:10px; background:var(--panel); border-right:1.5px solid var(--slot); cursor:pointer; white-space:nowrap; overflow:hidden; }
+  .line.me > b { background:var(--sel); } .line.head > b, .line.head > div { line-height:20px; height:20px; cursor:default; } .line.head > div { font:600 12px/20px var(--mono); text-align:center; } .line.step > b { color:var(--mark); cursor:default; } .line.first { border-top:1.5px solid var(--slot); }
+  .line > div { flex:1 0 24px; max-width:70px; height:30px; position:relative; border-right:1px solid var(--line); cursor:pointer; font:600 12px/30px var(--mono); text-align:center; } .line > div.q { border-left:1.5px solid var(--slot); } .line.head > div.now { background:var(--red); color:#fff; }
+  .hit { position:absolute; left:3px; right:3px; bottom:3px; top:3px; border-radius:2px; box-shadow:inset 0 0 0 1px var(--ink); background:linear-gradient(to top, var(--stop) var(--v), color-mix(in srgb, var(--stop) 22%, var(--field)) var(--v)); pointer-events:none; }
+  .pct { position:absolute; left:0; right:0; bottom:0; height:var(--v); background:color-mix(in srgb, var(--blue) 35%, var(--field)); pointer-events:none; } .line > div span { position:relative; pointer-events:none; } .line > div.cur { box-shadow:inset 0 0 0 2px var(--blue); } #grid:focus .cur { box-shadow:inset 0 0 0 3px var(--red); }
+  .line > div.lock::after { content:""; position:absolute; left:3px; right:3px; bottom:0; height:3px; background:var(--blue); }
+  #keep, #own { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:10px 0; }
+  details { background:var(--panel); border-radius:4px; padding:10px 16px; margin-top:12px; font-size:14px; } summary { cursor:pointer; font-weight:600; } details p { margin-top:8px; }
+  .hide { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+</style>
+</head>
+<body>
+<main>
+  <header class="row alone">
+    <div><h1>N<span>434</span> - drum grid</h1><p class="small">The rhythms of DRUMS, step by step.</p></div>
+    <div class="row">
+      <select id="out" aria-label="MIDI output, to the FM-1"></select><select id="in" aria-label="MIDI input, from the FM-1"></select>
+      <button id="connect">Connect</button>
+    </div>
+  </header>
+  <div class="alone"><p id="status" class="small" role="status">Connect the FM-1 with USB, switch N434 on and click Connect (Chrome or Edge). Close other MIDI programs first.</p></div>
+  <div id="top"><label for="no">Rhythm</label><select id="no" disabled></select><label for="len">Steps</label><select id="len" disabled></select><span id="count">Not read yet</span><button id="play" disabled>Play</button></div>
+  <div class="row" id="tools">
+    <button id="undo" class="second" disabled>Undo</button><button id="redo" class="second" disabled>Redo</button>
+    <label>Velocity <input type="range" id="vel" min="1" max="127" value="110"> <output id="velv">110</output></label>
+    <label for="inst">This row</label><select id="inst" disabled></select><button id="add" class="second" disabled>New row</button><button id="del" class="second" disabled>Remove row</button>
+    <label for="even">Spread evenly</label><select id="even" disabled title="So many hits on this row, as far apart as they fit"></select><button id="left" class="second" disabled aria-label="Move this row one step earlier">&larr;</button><button id="right" class="second" disabled aria-label="Move this row one step later">&rarr;</button>
+  </div>
+  <div class="row" id="place" role="group" aria-label="The chosen step"><span id="where">Step 1</span><label for="chance">Chance</label><select id="chance" disabled></select><label for="rep">Hits in this step</label><select id="rep" disabled><option>1</option><option>2</option><option>3</option><option>4</option></select><span class="small" style="font:inherit">For all drums on this step, in every rhythm.</span></div>
+  <div id="ask" role="alertdialog" aria-labelledby="q" hidden><p id="q"></p><div class="row"><span id="q_keep" class="row"><button id="yes">Store it in</button><select id="slot" aria-label="Number for the other rhythm"></select></span><button id="lose" class="second">Let those changes go</button><button id="no2" class="second">Cancel</button></div></div>
+  <div id="box"><div id="grid" tabindex="0" role="application" aria-label="Drum grid. Arrows: move. Space: a hit on or off. Plus and minus: velocity, chance or hits. More keys: under How it works."></div></div>
+  <div id="own" role="group" aria-label="Store this rhythm"><label for="num">Store this rhythm on</label><select id="num" disabled></select><button id="store" disabled>Store</button> <span class="small">Then every song can use it, and you can go on with another one.</span></div>
+  <div id="keep" role="group" aria-label="Save on the FM-1"><label for="to">Save everything in</label><select id="to" disabled></select><button id="save" disabled>Save</button> <span class="small">Sounds, all patterns, song and mix, as with SAVE on the FM-1.</span></div>
+  <details><summary>How it works</summary>
+    <p>Each change goes to the FM-1 at once, also while the music runs. A built-in rhythm is never lost: you work on a copy. The FM-1 has room for one rhythm with changes that is not stored yet. So store it on a number of your own (U01 to U88) before you go on with the next one; if you forget, this page asks. Saving everything in a SETUP keeps the one you are working on too.</p>
+    <p><b>Mouse:</b> click for a hit, once more to take it out, and drag along a row for more of them. The higher a hit is filled, the harder it sounds. Right click a hit to choose it; Velocity is then for that one. Click a name to hear the drum.</p>
+    <p><b>Keyboard,</b> in the grid: arrows move, Space puts a hit or takes it out, + and - change its velocity. Alt with left or right moves the whole row a step, Delete empties the row. The two rows at the bottom are for the step: + and - change its chance and how many hits it has. Ctrl+Z and Ctrl+Y undo and redo.</p>
+    <p><b>Chance</b> is how often a step plays, <b>hits</b> makes a roll of it. They belong to the place in the bar, not to one drum, and stay when you choose another rhythm. A blue line under a step number means that it has a sound or a knob of its own, set on the FM-1.</p>
+    <p><b>Spread evenly</b> puts so many hits on a row as far apart as they fit; the arrows turn them round. Three over eight steps is a well-known one. While a song plays you see and change the rhythm that you chose here, whichever one sounds. In LIVE and while recording you can look, but not change anything.</p>
+  </details>
+</main>
+<div id="spoken" class="hide" aria-live="polite"></div>
+<script>
+// PROTOCOL BEGIN - also used by the test (tests/n434/beats_page_test.js)
+// COMMON ask.js
+const TAG = [0x7D, 0x4E, 0x34];            // 7D 'N' '4'
+const OK = 0, OTHER_TRACK = 1, LOCKED = 3;
+const two = v => [v & 127, v >> 7 & 127], rd2 = (r, i) => r[i] | r[i + 1] << 7;
+const text = (r, i) => { let s = ''; while (r[i]) s += String.fromCharCode(r[i++]); return [s, i + 1]; };
+
+// link: { send(bytes), wait(ms) -> Promise<bytes|null> } ; every question gets one answer with the same cmd, and the next one waits for it
+async function ask(link, cmd, body = [], good = () => true, timeout = 500, tries = 6) {
+  for (let t = 0; t < tries; t++) {
+    link.send([0xF0, ...TAG, cmd, ...body, 0xF7]);
+    const end = Date.now() + timeout;
+    for (let left; (left = end - Date.now()) > 0;) {
+      const r = await link.wait(left);
+      if (!r) { if (globalThis.TRIPS) TRIPS(cmd); break; }
+      if (r[0] === 0xF0 && TAG.every((b, i) => r[1 + i] === b) && r[4] === cmd && good(r)) { if (globalThis.TRIPS) TRIPS(cmd, r, Date.now() + timeout - end); return r; }   // (else a late answer to an earlier try)
+    }
+  }
+  throw new Error('No answer from the FM-1.');
+}
+// the name and version of the firmware (as n434-backup.html asks it); '' when it does not say
+async function getVersion(link) {
+  try { const r = await ask(link, 0, [], undefined, 500, 3); let i = 8 + 4 * r[7], s = ''; while (r[i] && r[i] !== 0xF7) s += String.fromCharCode(r[i++]); return s; } catch (e) { return ''; }
+}
+// COMMON END
+// COMMON music.js
+const get4 = (r, i) => rd2(r, i) + rd2(r, i + 2) * 16384, put4 = v => [...two(v), ...two(v >>> 14)];
+const flags = f => ({ live: !!(f & 2), rec: !!(f & 4), saving: !!(f & 16), run: !!(f & 32) });
+// the SETUPs: rc, the one you are working on (1..20, 0 = none), which there are, which a newer version made. n: write number n (0..19); without it, only ask
+async function setups(link, n = 127) {
+  const r = await ask(link, 0x22, [n], undefined, n === 127 ? 500 : 2500, n === 127 ? 6 : 2), bits = i => Array.from({ length: 20 }, (_, k) => !!(r[i + (k / 7 | 0)] >> k % 7 & 1));
+  return { rc: r[5], cur: r[6], used: bits(7), newer: bits(10) };
+}
+// COMMON END
+// COMMON beats.js
+// the sum over the bytes of a song or a rhythm, as bt_hash in app_beats.inc
+const hash = bytes => { let h = 2166136261; for (const b of bytes) h = Math.imul(h ^ b, 16777619); return (h >>> 0) % 2 ** 28; };
+const NRHY = 176, NBUILT = 88, NONE = 16383, OTHER = 6, noFit = () => new Error('This page does not fit the version of N434 on the FM-1.');
+const rhyName = n => n < NBUILT ? 'd' + String(n + 1).padStart(2, '0') : 'U' + String(n - NBUILT + 1).padStart(2, '0');
+async function getNames(link) {                      // of each rhythm: { own, name }
+  const o = [];
+  for (let k = 0; k * 8 < NRHY; k++) { const r = await ask(link, 0x2F, [k], r => r[5] === k); for (let i = 6, j = 0; j < 8; j++) { const own = !!r[i]; let s; [s, i] = text(r, i + 1); o.push({ own, name: s }); } }
+  return o;
+}
+// where GRID is on the FM-1. n: also the sum of that rhythm
+async function getAt(link, n = 0) {
+  const r = await ask(link, 0x29, two(n)); if (r.length !== 27) throw noFit();
+  return { ...flags(r[5]), chosen: rd2(r, 6), play: rd2(r, 8) === NONE ? -1 : rd2(r, 8), step: r[10], len: r[11], sum: get4(r, 12), steps: get4(r, 16), kit: r[20], song: !!r[21], own: get4(r, 22) };
+}
+// COMMON END
+// a rhythm { len 1..32, rows: [drum key, 32 velocities (0 = no hit)] }; the steps { ch: 32 x CHANCE in %, rt: 32 x hits 1..4 } go for all rhythms
+const ROWS = 16, STEPS = 32, PART = 8, ODDS = [100, 90, 80, 75, 70, 67, 60, 50, 40, 33, 30, 25, 20, 10], KEY0 = 35;
+const gridSum = g => hash([g.len, g.rows.length, ...g.rows.flatMap(([k, v]) => [k, ...v])]), stepsSum = s => hash([...s.ch, ...s.rt]);
+async function getGrid(link, n = NONE, tries) {
+  for (let t = 0; t < 5; t++) {                       // (again when it changed while the FM-1 answered)
+    let g = null, more = true;
+    for (let k = 0; more; k++) {
+      const r = await ask(link, 0x27, [...two(n), k], r => r[8] === k && (n === NONE || rd2(r, 6) === n), 500, tries); if (r[5] !== 1) throw noFit();
+      if (!k) g = { n: n = rd2(r, 6), sum: get4(r, 9), len: r[13], rows: [], count: r[14], ed: !!(r[15] & 1), own: !!(r[15] & 2) };
+      for (let i = 16; i + 33 < r.length; i += 33) g.rows.push([r[i], r.slice(i + 1, i + 33)]);
+      more = g.rows.length < g.count && g.rows.length === (k + 1) * PART;
+    }
+    if (gridSum(g) === g.sum) return g;
+  }
+  throw noFit();
+}
+// -> { rc, sum: the rhythm as the FM-1 has it now; for OTHER: kind 1 = a rhythm, 2..4 = the arpeggio of BASS, CHORDS, LEAD, with number no }
+async function putGrid(link, n, sum, g, force) {
+  const want = gridSum(g), last = Math.max(1, Math.ceil(g.rows.length / PART)) - 1; let r;
+  for (let t = 0; t < 3; t++) {                       // (BAD: something came in between, so all of it again)
+    for (let k = 0; k <= last; k++) { r = await ask(link, 0x28, [...two(n), k, force ? 1 : 0, ...put4(sum), ...put4(want), g.len, g.rows.length, ...g.rows.slice(k * PART, (k + 1) * PART).flatMap(([a, v]) => [a, ...v])], r => k < last || r[5] !== OK || get4(r, 6) === want); if (r[5] !== OK) break; }
+    if (r[5] !== 2) break;
+  }
+  return { rc: r[5], sum: get4(r, 6), kind: r[10], no: rd2(r, 11) };
+}
+async function getSteps(link) { const r = await ask(link, 0x2A); return { ch: r.slice(5, 37), rt: r.slice(37, 69), locks: Array.from({ length: 32 }, (_, i) => !!(r[69 + (i / 7 | 0)] >> i % 7 & 1)) }; }
+const putSteps = async (link, s) => (await ask(link, 0x2B, [...s.ch, ...s.rt]))[5];
+const chooseRhythm = async (link, n) => (await ask(link, 0x2C, two(n)))[5];
+const hearDrum = async (link, k, v) => (await ask(link, 0x2D, [k, v], undefined, 500, 2))[5];
+// No answer: did it arrive? Only when nothing is stored yet it is asked again (once stored, number n is back to what it was, and that would go to the number too)
+async function keepRhythm(link, n, to) {
+  const g = await getGrid(link, n), same = x => JSON.stringify([x.len, x.rows]) === JSON.stringify([g.len, g.rows]);
+  for (let t = 0; ; t++) {
+    try { return (await ask(link, 0x2E, [...two(n), ...two(to)], undefined, 2500, 1))[5]; }
+    catch (e) { const a = await getGrid(link, to); if (a.own && !a.ed && same(a)) return OK; if (t > 2 || !same(await getGrid(link, n))) throw e; }
+  }
+}
+async function getKit(link) {                        // the drum on key 35, 36, ...; '' = none
+  const o = [];
+  for (let k = 0; k < 4; k++) { const r = await ask(link, 0x30, [k], r => r[5] === k); for (let i = 6, j = 0; j < 16; j++) { let s; [s, i] = text(r, i); o.push(s === '-' ? '' : s); } }
+  return o;
+}
+const setRun = async (link, on) => (await ask(link, 0x20, [on ? 1 : 0]))[5];
+// so many hits over len steps, as far apart as they fit (as euclid_apply in app_groove.inc)
+const spread = (hits, len) => Array.from({ length: len }, (_, i) => hits > 0 && i * hits % len < hits);
+// COMMON clock.js
+// where the music is, in between the answers of the FM-1: they come some 14 times a second, and later while you draw. seen: what it answered (len: the
+// steps of that pattern), at time t in ms; at: the step to show at time t, -1 = nothing plays. It learns the tempo from the answers and never steps back
+// for a small difference; a jump, or no answer for a while, and it does as it is told
+function makeClock() {
+  let play = -1, len = 16, step = 0, last = 0, n = 0, ms = 0, marks = [], ref = null, shown = 0;
+  return {
+    seen(pl, s, l, t) {
+      if (pl < 0) { play = -1; ref = null; ms = 0; marks = []; return; }
+      if (pl !== play || l !== len || !ref || t - last > 1500 || (ms && t - last > ms * l * .7)) { play = pl; len = l; step = s; n = shown = s; marks = [[t, n]]; ref = [t, n]; last = t; return; }
+      const d = (s - step + l) % l; step = s; n += d;
+      if (d) { marks.push([(last + t) / 2, n]); while (t - marks[0][0] > 4000) marks.shift(); const a = marks[0], b = marks.at(-1); if (b[1] - a[1] >= 4) ms = (b[0] - a[0]) / (b[1] - a[1]); }
+      last = t;
+      if (!ms) { ref = [t, n]; return; }
+      const e = ref[1] + (t - ref[0]) / ms, off = e < n ? n - e : e >= n + 1 ? n + 1 - e : 0;   // (the FM-1 is somewhere in step n)
+      if (Math.abs(off) > 2) { ref = [t, n]; shown = n; } else ref = [t, e + off * .4];
+    },
+    at(t) {
+      if (play < 0 || !ref) return -1;
+      if (ms) shown = Math.max(shown, Math.floor(ref[1] + Math.min(t - ref[0], 1500) / ms)); else shown = Math.max(shown, n);
+      return shown % len;
+    },
+  };
+}
+// COMMON END
+// PROTOCOL END
+
+if (typeof document !== 'undefined') {
+  // COMMON link.js
+  const $ = id => document.getElementById(id), el = (t, a = {}, ...kids) => { const e = Object.assign(document.createElement(t), a); e.append(...kids); return e; };
+  let midi = null, waiter = null, chain = Promise.resolve(), jobs = 0;   // one thing at a time goes to the FM-1
+  const inbox = [];
+  const say = (t, cls) => { if ($('status').textContent !== t) $('status').textContent = t; $('status').className = cls || 'small'; };   // (a screen reader reads it at every change)
+  const speak = t => { $('spoken').textContent = ''; setTimeout(() => { $('spoken').textContent = t; }, 60); };
+  const link = {
+    send: b => { inbox.length = 0; const o = midi.outputs.get($('out').value); if (!o) throw new Error('The FM-1 is gone. Connect it again.'); o.send(b); },
+    wait: ms => new Promise(res => {
+      if (inbox.length) return res(inbox.shift());
+      const t = setTimeout(() => { waiter = null; res(null); }, ms);
+      waiter = m => { clearTimeout(t); waiter = null; res(m); };
+    }),
+  };
+  function onMsg(e) { const d = Array.from(e.data); if (d[0] !== 0xF0) return; if (d[2] !== 0x4E) { if (link.rows) link.rows(d); return; } if (waiter) waiter(d); else inbox.push(d); }
+  function fill() {
+    for (const [sel, ports] of [[$('out'), midi.outputs], [$('in'), midi.inputs]]) {
+      const keep = sel.value; sel.replaceChildren();
+      for (const p of ports.values()) { sel.append(el('option', { value: p.id, textContent: p.name })); if (p.id === keep || (!keep && /fm-?1|m-?vave|dinghy|n434/i.test(p.name))) sel.value = p.id; }
+    }
+    for (const p of midi.inputs.values()) p.onmidimessage = p.id === $('in').value ? onMsg : null;
+  }
+  async function open() {
+    try {
+      if (!navigator.requestMIDIAccess) throw new Error(globalThis.isSecureContext === false ? 'The browser gives no MIDI to a page that is opened this way (' + location.protocol + '). Open it in another way, or on a computer.' : 'This browser has no Web MIDI: use Chrome or Edge.');
+      if (!midi) { midi = await navigator.requestMIDIAccess({ sysex: true }); midi.onstatechange = fill; }
+      fill(); say('Connecting…'); await Promise.all([midi.inputs.get($('in').value), midi.outputs.get($('out').value)].map(p => p && p.open && p.open().catch(() => {})));   // (the browser opens a port by itself too, but maybe after the first answer)
+      return true;
+    } catch (e) { say(e.message, 'error'); return false; }
+  }
+  // COMMON END
+  const EMPTY = { len: 16, rows: [], ch: Array(32).fill(100), rt: Array(32).fill(1) };
+  let st = null, no = 0, p = EMPTY, held = p, sum = 0, names = [], own = 0, kit = [], kitNo = -1, locks = [], row = 0, cs = 0, newVel = 110, timer = 0, polls = 0, sending = false, moving = false, drag = null, turning = false, wait = null, edited = false;
+  // p: as on the page, the rhythm and the steps; held: as the FM-1 has it, sum: of the rhythm there. Both are never changed, only replaced. wait: a change that waits for an answer to the question
+  const past = new Map(), hist = () => { if (!past.has(no)) past.set(no, { undo: [], redo: [] }); return past.get(no); };
+  const job = f => { $('connect').dataset.busy = ++jobs; return chain = chain.then(f).then(() => {}, e => fail(e)).then(() => { $('connect').dataset.busy = --jobs || ''; }); };   // (busy: n434.html waits for it before another tab talks)
+  function fail(e) {
+    drag = null;
+    if (/^No answer|gone/.test(e.message)) { st = null; clearTimeout(timer); say(e.message + ' Is N434 on (v1.9 or newer), are the right ports chosen, and is no other MIDI program open?', 'error'); }
+    else say(e.message, 'error');
+    draw();
+  }
+  const can = () => !!st && !moving && !wait && !st.live && !st.rec && !st.saving;
+  const tell = () => { if (st && Date.now() >= quiet) say(st.live ? 'Connected. The FM-1 is in LIVE: you can look, but not change anything.' : st.rec ? 'Connected. The FM-1 is recording: you can look, but not change anything.' : st.saving ? 'Connected. The FM-1 asks where to store: finish that first.' : 'Connected. Each change goes to the FM-1 at once. To keep it, store the rhythm or save everything under the grid.', 'ok'); };
+  const speak2 = t => { say(t, 'error'); speak(t); quiet = Date.now() + 2500; setTimeout(tell, 2600); };
+  const title = n => rhyName(n) + (names[n] && names[n].name ? ' ' + names[n].name : names[n] && !names[n].own ? ' (empty)' : ''), drum = k => (kit[k - KEY0] || 'silent') + ' ' + k;
+  const CH = () => p.rows.length, RT = () => p.rows.length + 1;   // the two rows for the step
+  const vel = () => row < p.rows.length ? p.rows[row][1][cs] : 0;
+  const spoken = () => 'Step ' + (cs + 1) + ', ' + (row === CH() ? 'chance ' + p.ch[cs] + '%' : row === RT() ? p.rt[cs] + (p.rt[cs] > 1 ? ' hits' : ' hit') : drum(p.rows[row][0]) + (vel() ? ', hit, velocity ' + vel() : ', no hit'));
+
+  // ---- drawing
+  for (let i = 1; i <= STEPS; i++) $('len').append(el('option', { textContent: i }));
+  for (const c of ODDS) $('chance').append(el('option', { value: c, textContent: c + '%' }));
+  let shape = '', listed = '', cells = [], heads = [];
+  function board() {                                 // the cells, only when there are others
+    const now = p.len + ' ' + p.rows.length; if (now === shape) return; shape = now;
+    const line = cls => { const d = el('div', { className: 'line ' + cls }, el('b')), c = Array.from({ length: p.len }, (_, s) => el('div', { className: s % 4 ? '' : 'q' })); d.append(...c); return [d, c]; };
+    const h = line('head'); heads = h[1]; heads.forEach((c, s) => { c.textContent = s + 1; }); h[0].setAttribute('aria-hidden', true);
+    const all = Array.from({ length: p.rows.length + 2 }, (_, i) => line(i < p.rows.length ? '' : i === p.rows.length ? 'step first' : 'step')); cells = all.map(x => x[1]);
+    $('grid').replaceChildren(h[0], ...all.map(x => x[0])); drawn = -1;
+  }
+  function lists() {                                 // the names, only when they change
+    const key = [own, kitNo, no, names.length].join(); if (key === listed) return; listed = key;
+    const o = i => el('option', { value: i, textContent: title(i) + (i < NBUILT && names[i].own ? ' (yours)' : '') }), all = names.map((x, i) => i), sure0 = +$('num').value;
+    $('no').replaceChildren(el('optgroup', { label: 'Your own' }, ...all.filter(i => i >= NBUILT).map(o)), el('optgroup', { label: 'Built in' }, ...all.filter(i => i < NBUILT).map(o)));
+    const u = (i, t) => el('option', { value: i, textContent: rhyName(i) + t });
+    $('num').replaceChildren(...(no < NBUILT ? [u(no, names[no].own ? ' itself (yours)' : ' itself, in place of ' + names[no].name)] : []), ...all.filter(i => i >= NBUILT).map(i => u(i, i === no ? ' itself' : names[i].own ? ' (used)' : ' (empty)')));
+    const free = all.find(i => i >= NBUILT && !names[i].own); $('num').value = names[no].own ? no : free === undefined ? no : no >= NBUILT ? no : free; $('slot').replaceChildren(...all.filter(i => i >= NBUILT && !names[i].own).map(i => u(i, ''))); if (sure0 !== +$('num').value) ask3(-1);
+    $('inst').replaceChildren(...kit.flatMap((k, i) => k ? [el('option', { value: i + KEY0, textContent: drum(i + KEY0) })] : []), el('option', { value: -1, textContent: '', disabled: true, hidden: true }));
+  }
+  function draw() {
+    if (names.length) lists(); board();
+    cs = Math.max(0, Math.min(cs, p.len - 1)); row = Math.max(0, Math.min(row, p.rows.length + 1));
+    const ok = can(), R = p.rows[row], h = hist();
+    p.rows.forEach(([k, v], i) => {
+      const l = $('grid').children[i + 1], t = drum(k); if (l.firstChild.textContent !== t) l.firstChild.textContent = t; l.classList.toggle('me', i === row);
+      cells[i].forEach((c, s) => { const x = v[s]; if (!x) { if (c.firstChild) c.textContent = ''; } else { if (!c.firstChild) c.append(el('div', { className: 'hit' })); c.firstChild.style.setProperty('--v', x / 127 * 100 + '%'); } });
+    });
+    [['Chance', p.ch, x => x < 100 ? x + '' : ''], ['Hits', p.rt, x => x > 1 ? 'x' + x : '']].forEach(([name, l, f], i) => {
+      const d = $('grid').children[p.rows.length + 1 + i]; d.firstChild.textContent = name; d.classList.toggle('me', row === p.rows.length + i);
+      cells[p.rows.length + i].forEach((c, s) => { const t = f(l[s]); if (c.dataset.t !== t) { c.dataset.t = t; c.replaceChildren(...(t ? [...(i ? [] : [el('div', { className: 'pct' })]), el('span', { textContent: t })] : [])); if (t && !i) c.firstChild.style.setProperty('--v', l[s] + '%'); } });
+    });
+    cells.forEach((l, i) => l.forEach((c, s) => c.classList.toggle('cur', i === row && s === cs))); heads.forEach((c, s) => c.classList.toggle('lock', !!locks[s]));
+    $('no').value = no; $('no').disabled = !st || moving || !!wait; $('len').value = p.len; for (const x of ['len', 'play', 'chance', 'rep']) $(x).disabled = !ok; $('add').disabled = !ok || p.rows.length >= ROWS;
+    $('count').textContent = !st ? 'Not read yet' : p.rows.reduce((a, [, v]) => a + v.slice(0, p.len).filter(x => x).length, 0) + ' hits' + (edited || p !== held ? ', changed, not stored yet' : '') + (st.song && st.play >= 0 && st.play !== no ? '. The song plays ' + rhyName(st.play) + ' now' : '');
+    $('play').textContent = st && st.run ? 'Stop' : 'Play'; $('undo').disabled = !ok || !h.undo.length; $('redo').disabled = !ok || !h.redo.length;
+    for (const x of ['inst', 'even', 'left', 'right', 'del']) $(x).disabled = !ok || !R; $('inst').value = R && kit[R[0] - KEY0] ? R[0] : -1;
+    if ($('even').options.length !== p.len + 1) $('even').replaceChildren(...Array.from({ length: p.len + 1 }, (_, i) => el('option', { textContent: i }))); if (R) $('even').value = R[1].slice(0, p.len).filter(x => x).length;
+    const v = vel() || newVel; $('vel').value = v; $('velv').textContent = v; $('where').textContent = 'Step ' + (cs + 1); $('rep').value = p.rt[cs];
+    const near = ODDS.includes(p.ch[cs]) ? p.ch[cs] : -1; $('chance').value = near; $('store').disabled = $('num').disabled = !ok; $('to').disabled = $('save').disabled = !ok || !store; $('ask').hidden = !wait;
+    head();
+  }
+  const time = makeClock(); let frame = 0, drawn = -1;
+  function head() {                                  // the step that plays; as long as something plays, at every frame of the screen
+    const s = st && st.run ? time.at(performance.now()) : -1, now = s >= 0 && st.play === no && s < heads.length ? s : -1;
+    if (now !== drawn) { if (heads[drawn]) heads[drawn].classList.remove('now'); if (now >= 0) heads[now].classList.add('now'); drawn = now; }
+    if (s >= 0 && !frame) frame = requestAnimationFrame(() => { frame = 0; if ($('box').offsetParent) head(); });
+  }
+  function show() { const b = $('box'), c = cells[row][cs], x = c.offsetLeft; if (x - 160 < b.scrollLeft) b.scrollLeft = x - 160; else if (x + c.offsetWidth > b.scrollLeft + b.clientWidth) b.scrollLeft = x + c.offsetWidth - b.clientWidth; }
+
+  // ---- to and from the FM-1
+  async function read(n = no) {                      // rhythm n, the steps, and the names when they changed
+    const a = await getAt(link, n);
+    if (a.own !== own || !names.length) { const l = await getNames(link); own = a.own; names = l; } if (a.kit !== kitNo) { const l = await getKit(link); kitNo = a.kit; kit = l; }
+    const g = await getGrid(link, n), s = await getSteps(link);
+    if (n !== no) { row = cs = 0; } else if (g.sum !== sum || stepsSum(s) !== stepsSum(held)) past.delete(n);
+    st = a; no = n; p = held = { len: g.len, rows: g.rows, ch: s.ch, rt: s.rt }; sum = g.sum; edited = g.ed; locks = s.locks; draw(); tell();
+  }
+  async function settle(force) {                     // what still has to go
+    let sent = false;
+    while (p !== held && !wait) {
+      const q = p; let rc = OK;
+      if (q.ch !== held.ch || q.rt !== held.rt) { rc = await putSteps(link, q); if (rc === OK) held = { ...held, ch: q.ch, rt: q.rt }; }
+      if (rc === OK && (q.len !== held.len || q.rows !== held.rows)) {
+        const r = await putGrid(link, no, sum, q, force); rc = r.rc; force = false;
+        if (rc === OTHER) { wait = { kind: r.kind, no: r.no }; question(); return; }
+        if (rc === OK) sum = r.sum;
+      }
+      if (rc === OK) { held = q; sent = true; continue; }
+      p = held; drag = null; await read();
+      throw new Error(rc === OTHER_TRACK ? 'This rhythm was changed on the FM-1 at the same time. You see what it has now; your last change is not in it.' : rc === LOCKED ? 'Not now: the FM-1 is in LIVE, records or stores something. Your last change is not in it.' : 'That did not work (code ' + rc + ').');
+    }
+    if (sent && !wait) { const g = await getGrid(link, no); if (p === held && g.sum === sum && g.ed !== edited) { edited = g.ed; draw(); } }
+  }
+  function send(force) { if (sending) return; sending = true; job(async () => { try { do { await settle(force); force = false; } while (p !== held && !wait); } finally { sending = false; } }); }
+  function change(q, o = {}) {                       // o: say, step (part of one long turn: one Undo)
+    if (!can()) return false;
+    const h = hist(); if (!o.step) { h.undo.push(p); if (h.undo.length > 100) h.undo.shift(); h.redo.length = 0; }
+    p = { ...p, ...q }; draw(); send(); speak(o.say || spoken()); return true;
+  }
+  // another rhythm (or arpeggio) has changes that aren't stored, and there is room for one: it goes to a number, or it goes, or this change doesn't happen
+  function question() {
+    const what = wait.kind === 1 ? 'Rhythm ' + title(wait.no).replace(' (empty)', '') + ' has' : 'Arpeggio ' + String(wait.no + 1).padStart(2, '0') + ' of ' + ['BASS', 'CHORDS', 'LEAD'][wait.kind - 2] + ' has';
+    $('q').textContent = what + ' changes that are not stored yet, and the FM-1 has room for one. What should happen to them?' + (wait.kind > 1 ? ' An arpeggio is stored on the FM-1 itself: Cancel, then SAVE on GRID ARP.' : ''); $('q_keep').hidden = wait.kind !== 1 || !$('slot').options.length;
+    draw(); (wait.kind === 1 && $('slot').options.length ? $('yes') : $('no2')).focus(); speak($('q').textContent);
+  }
+  const go = () => { wait = null; draw(); $('grid').focus(); };
+  $('yes').onclick = () => { const from = wait.no, to = +$('slot').value; job(async () => { const rc = await keepRhythm(link, from, to); if (rc !== OK) { back(); throw new Error(why(rc)); } const a = await getAt(link, no); names = await getNames(link); own = a.own; go(); say(rhyName(from) + ' with its changes is on ' + rhyName(to) + ' now.', 'ok'); quiet = Date.now() + 4000; setTimeout(tell, 4100); await settle(); }); };
+  $('lose').onclick = () => { go(); send(true); };
+  const back = () => { p = held; const h = hist(); h.undo.pop(); h.redo.length = 0; go(); };
+  $('no2').onclick = () => { back(); speak('Cancelled.'); }; $('ask').onkeydown = e => { if (e.key === 'Escape') $('no2').onclick(); };
+  function poll() {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (!st) return;
+      if (document.hidden || !$('box').offsetParent || wait || ((sending || drag) && !st.run)) return poll();
+      job(async () => {
+        const was = JSON.stringify([st, 0]), a = await getAt(link, no); if (wait) return;
+        time.seen(a.run && a.play >= 0 ? a.play : -1, a.step, a.len, performance.now());
+        const quietNow = !sending && !drag && p === held;
+        if (quietNow && !a.song && !a.live && a.chosen !== no) { await read(a.chosen); return; }        // (chosen on the FM-1)
+        if (quietNow && (a.sum !== sum || a.steps !== stepsSum(held) || a.own !== own || a.kit !== kitNo)) { await read(); return; }
+        if (store && !a.run && quietNow && polls++ % 4 === 0) await look();
+        const now = x => JSON.stringify([{ ...x, step: 0, len: 0, sum: 0, steps: 0 }, 0]), other = now(a) !== now(JSON.parse(was)[0]); st = a; if (other && !drag) { draw(); tell(); } else head();
+      }).then(() => { if (st) poll(); });
+    }, st && st.run ? 70 : 700);
+  }
+
+  // COMMON keep.js
+  // ---- everything into a SETUP, as SAVE on the FM-1
+  let store = null, sure = -1, quiet = 0;             // quiet: until then the line at the top stays as it is
+  function shelf() {                                 // the list, with the one you are working on (or the first empty one) chosen
+    const s = $('to'), keep = store.cur ? store.cur - 1 : Math.max(0, store.used.findIndex((x, i) => !x && !store.newer[i]));
+    s.replaceChildren(...store.used.map((x, i) => el('option', { value: i, disabled: store.newer[i], textContent: 'SETUP ' + (i + 1) + (store.newer[i] ? ' (newer version)' : i + 1 === store.cur ? ' (you are here)' : x ? ' (used)' : ' (empty)') })));
+    s.value = keep; ask2(-1);
+  }
+  async function look() { const x = await setups(link); if (JSON.stringify([x.cur, x.used, x.newer]) !== JSON.stringify([store.cur, store.used, store.newer])) { store = x; shelf(); } }
+  const ask2 = n => { sure = n; $('save').textContent = n < 0 ? 'Save' : 'Write over SETUP ' + (n + 1) + '?'; };
+  $('to').onchange = $('save').onblur = () => ask2(-1);
+  $('save').onclick = () => {
+    const n = +$('to').value, yes = sure === n; if (!can() || !store) return;
+    job(async () => {
+      await look();                                  // (another SETUP may have been loaded on the FM-1 since)
+      if (store.used[n] && n + 1 !== store.cur && !yes) { $('to').value = n; ask2(n); speak('SETUP ' + (n + 1) + ' is in use. Click again to write over it.'); return; }
+      await settle(); store = await setups(link, n); const rc = store.rc; shelf();
+      const t = rc === OK ? 'Saved in SETUP ' + (n + 1) + ' on the FM-1.' : rc === LOCKED ? 'Not saved: the FM-1 is in LIVE, records or stores something.' : rc === 5 ? 'Not saved: SETUP ' + (n + 1) + ' was made with a newer version of N434.' : rc === 2 ? 'Not saved: there are too many notes for one SETUP.' : 'Not saved: the FM-1 could not write it.';
+      say(t, rc === OK ? 'ok' : 'error'); speak(t); quiet = Date.now() + 4000; setTimeout(tell, 4100);
+    });
+  };
+  // COMMON END
+
+  // ---- this rhythm on a number, as WRITE on GRID
+  let sure3 = -1; const ask3 = n => { sure3 = n; $('store').textContent = n < 0 ? 'Store' : 'Write over ' + rhyName(n) + '?'; };
+  const why = rc => rc === LOCKED ? 'Not stored: the FM-1 is in LIVE, records or stores something.' : rc === 5 ? 'Not stored: your rhythms were stored by a newer version of N434.' : rc === 7 ? 'Not stored: there is no room for more rhythms.' : 'Not stored: the FM-1 could not write it.';
+  $('num').onchange = $('store').onblur = () => ask3(-1);
+  $('store').onclick = () => {
+    const to = +$('num').value, yes = sure3 === to; if (!can()) return;
+    if (names[to].own && to !== no && !yes) { ask3(to); speak(rhyName(to) + ' is in use. Click again to write over it.'); return; }
+    ask3(-1);
+    job(async () => {
+      await settle(); if (wait) return;
+      say('Storing on ' + rhyName(to) + '…', 'ok'); quiet = Date.now() + 9000;
+      const from = no, rc = await keepRhythm(link, from, to); if (rc !== OK) { speak(why(rc)); throw new Error(why(rc)); }
+      past.delete(from); names = []; await read(to);
+      const t = 'Stored on ' + rhyName(to) + '.' + (st.song && from !== to ? ' Your song still plays ' + rhyName(from) + ' as it was; choose ' + rhyName(to) + ' there under Song.' : ''); say(t, 'ok'); speak(t); quiet = Date.now() + 5000; setTimeout(tell, 5100);
+    });
+  };
+
+  // ---- changing the rhythm
+  const withRow = (i, f) => ({ rows: p.rows.map((r, k) => k === i ? f(r) : r) }), hits = (i, f) => withRow(i, ([k, v]) => [k, v.map((x, s) => s < p.len ? f(x, s, v) : x)]);
+  const setHit = (i, s, v, o) => change(hits(i, (x, k) => k === s ? v : x), o);
+  let ear = null; function hear(k, v) { if (!st || st.run || st.live || st.rec) return; const busy = ear; ear = [k, v]; if (!busy) job(async () => { const e = ear; ear = null; await hearDrum(link, ...e); }); }   // (only the last one)
+  function toggle() { if (row >= p.rows.length) return; const v = vel() ? 0 : newVel; if (setHit(row, cs, v) && v) hear(p.rows[row][0], v); }
+  const near = (l, x, d) => l[Math.max(0, Math.min(l.length - 1, (l.includes(x) ? l.indexOf(x) : l.findIndex(y => y < x)) + d))];
+  const setStep = (what, v) => change({ [what]: p[what].map((x, s) => s === cs ? v : x) });
+  function turn(d) {                                 // + and -
+    if (row === CH()) setStep('ch', near(ODDS, p.ch[cs], -d)); else if (row === RT()) setStep('rt', Math.max(1, Math.min(4, p.rt[cs] + d)));
+    else if (vel()) { newVel = Math.max(1, Math.min(127, vel() + d * 8)); setHit(row, cs, newVel); hear(p.rows[row][0], newVel); }
+  }
+  const shift = d => { if (row < p.rows.length) change(hits(row, (x, s, v) => v[(s - d + p.len) % p.len]), { say: 'This row moved one step ' + (d < 0 ? 'earlier.' : 'later.') }); };
+  function step(a, b, t) { const h = hist(); if (!can() || !h[a].length) return; h[b].push(p); p = h[a].pop(); draw(); send(); speak(t); }
+  const undo = () => step('undo', 'redo', 'Undone.'), redo = () => step('redo', 'undo', 'Done again.'), keep = b => { if ($(b).disabled) $('grid').focus(); };   // (a button that goes dark would lose the focus)
+  $('undo').onclick = () => { undo(); keep('undo'); }; $('redo').onclick = () => { redo(); keep('redo'); }; $('left').onclick = () => shift(-1); $('right').onclick = () => shift(1);
+  $('len').onchange = () => change({ len: +$('len').value }, { say: $('len').value + ' steps' });
+  $('chance').onchange = () => setStep('ch', +$('chance').value); $('rep').onchange = () => setStep('rt', +$('rep').value);
+  $('vel').oninput = () => { const v = +$('vel').value; $('velv').textContent = newVel = v; if (vel()) { setHit(row, cs, v, { step: turning, say: ' ' }); turning = true; } }; $('vel').onchange = () => { turning = false; if (vel()) hear(p.rows[row][0], newVel); };
+  $('even').onchange = () => { const on = spread(+$('even').value, p.len); change(hits(row, (x, s) => on[s] ? x || newVel : 0), { say: $('even').value + ' hits, spread evenly' }); };
+  $('add').onclick = () => { const k = [36, 38, 42, 46, 39, ...kit.map((_, i) => i + KEY0)].find(k => kit[k - KEY0] && !p.rows.some(r => r[0] === k)); if (k === undefined) return; if (change({ rows: [...p.rows, [k, Array(STEPS).fill(0)]] }, { say: 'New row: ' + drum(k) + '. Choose another drum with This row.' })) { row = p.rows.length - 1; draw(); hear(k, newVel); $('inst').focus(); } };
+  $('del').onclick = () => { const k = p.rows[row][0]; change({ rows: p.rows.filter((_, i) => i !== row) }, { say: drum(k) + ' taken out.' }); keep('del'); };
+  $('inst').onchange = () => {                       // another drum on this row; when that has a row already: together, the strongest hit stays (as on the FM-1)
+    const k = +$('inst').value, at = p.rows.findIndex(r => r[0] === k), me = row; if (at === me) return;
+    if (at < 0) change(withRow(me, ([, v]) => [k, v]), { say: 'This row is ' + drum(k) + ' now.' });
+    else { const v = p.rows[me][1], q = p.rows.map((r, i) => i === at ? [k, r[1].map((x, s) => Math.max(x, v[s]))] : r).filter((_, i) => i !== me); if (change({ rows: q }, { say: 'Put together with the row of ' + drum(k) + '.' })) { row = q.findIndex(r => r[0] === k); draw(); } }
+    hear(k, newVel);
+  };
+  $('no').onchange = () => { const x = +$('no').value; job(async () => {
+    moving = true; draw();
+    try { await settle(); if (wait) return; const rc = await chooseRhythm(link, x); if (rc === LOCKED && !(await getAt(link, x)).song) { await read(); throw new Error('Another rhythm can be chosen when the FM-1 is not in LIVE or recording.'); } await read(x); } finally { moving = false; draw(); }   // (while a song plays: only here)
+  }); };
+  $('play').onclick = () => job(async () => { const rc = await setRun(link, !st.run); if (rc !== OK) throw new Error('Not now: the FM-1 is in LIVE or recording.'); st = await getAt(link, no); time.seen(-1); draw(); tell(); }).then(poll);
+
+  // ---- keyboard
+  $('grid').onkeydown = e => {
+    const k = e.key, c = e.ctrlKey || e.metaKey, d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k]; if (!st) return;
+    if (c) { const z = k.toLowerCase(); if (z === 'z' && !e.shiftKey) undo(); else if (z === 'y' || z === 'z') redo(); else return; }
+    else if (d && e.altKey) { if (d[0]) shift(d[0]); }
+    else if (d || k === 'Home' || k === 'End') { if (d) { cs = Math.max(0, Math.min(p.len - 1, cs + d[0])); row = Math.max(0, Math.min(RT(), row + d[1])); } else cs = k === 'Home' ? 0 : p.len - 1; draw(); show(); speak(spoken()); }
+    else if (k === ' ' || k === 'Enter') toggle();
+    else if (k === '+' || k === '=' || k === '-') turn(k === '-' ? -1 : 1);
+    else if ((k === 'Delete' || k === 'Backspace') && row < p.rows.length) change(hits(row, () => 0), { say: drum(p.rows[row][0]) + ' emptied.' });
+    else return;
+    e.preventDefault();
+  };
+
+  // ---- mouse
+  const find = e => { const t = document.elementFromPoint(e.clientX, e.clientY); if (!t || !$('grid').contains(t)) return null; const l = t.closest('.line'), i = [...$('grid').children].indexOf(l) - 1, c = [...l.children].indexOf(t) - 1; return i < 0 ? null : [i, c]; };
+  $('grid').oncontextmenu = e => e.preventDefault();
+  $('grid').onpointerdown = e => {
+    const f = find(e); if (!st || drag || !f) return; $('grid').focus({ preventScroll: true }); e.preventDefault();
+    row = f[0]; if (f[1] >= 0) cs = f[1]; draw();
+    if (f[1] < 0) { if (row < p.rows.length) hear(p.rows[row][0], newVel); return; }
+    if (e.button || row >= p.rows.length || !can()) { speak(spoken()); return; }
+    drag = { from: p, row, v: vel() ? 0 : newVel, done: new Set([cs]) }; if (drag.v) hear(p.rows[row][0], drag.v); $('grid').setPointerCapture(e.pointerId); paint();
+  };
+  function paint() { p = { ...drag.from, rows: drag.from.rows.map((r, i) => i === drag.row ? [r[0], r[1].map((x, s) => drag.done.has(s) ? drag.v : x)] : r) }; const q = p; draw(); p = drag.from; drag.now = q; }   // (it only goes to the FM-1 when you let go)
+  $('grid').onpointermove = e => { if (!drag) return; const r = cells[drag.row], s = r.findIndex(c => e.clientX < c.getBoundingClientRect().right), x = s < 0 ? r.length - 1 : e.clientX < r[0].getBoundingClientRect().left ? 0 : s; if (x === cs) return; for (let i = Math.min(x, cs); i <= Math.max(x, cs); i++) drag.done.add(i); cs = x; paint(); };
+  const drop = ok => { if (!drag) return; const d = drag; drag = null; if (ok && d.from === p) change({ rows: d.now.rows }); else draw(); };
+  $('grid').onpointerup = () => drop(true); $('grid').onpointercancel = () => drop(false);
+
+  $('connect').onclick = async () => {
+    if (!await open()) return;
+    job(async () => { st = wait = null; past.clear(); p = held; names = []; kitNo = -1; const a = await getAt(link); $('connect').fw = await getVersion(link); store = await setups(link); shelf(); await read(a.chosen); poll(); });
+  };
+  $('out').onchange = $('in').onchange = () => { fill(); st = wait = null; clearTimeout(timer); draw(); say('Port changed: click Connect.'); };
+  draw();
+}
+</script>
+</body>
+</html>

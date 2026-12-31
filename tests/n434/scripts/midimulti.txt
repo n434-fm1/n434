@@ -1,0 +1,45 @@
+# MIDI = MULTI: channel 1 BASS, 2 CHORDS, 3 LEAD, 10 DRUMS; controllers, bend, pedal, program change and volume per channel; our own keys on the channel of the track
+100 btn 8
+3000 enc 0 1
+3010 enc 0 1
+3100 enc 3 1
+3200 shot
+3300 midi 0x90 40 100
+3400 midi 0x91 60 90
+3410 midi 0x91 64 90
+3420 midi 0x91 67 90
+3500 midi 0x92 72 100
+3600 midi 0x99 36 110
+3700 midi 0x95 50 110
+3800 midi 0xB1 64 127
+3900 midi 0x81 60 0
+3910 midi 0x81 64 0
+3920 midi 0x81 67 0
+4100 midi 0xE2 0 127
+4300 midi 0xB2 74 30
+4400 midi 0xB1 74 100
+4500 midi 0xB0 7 60
+4600 midi 0xB9 7 50
+4700 midi 0x99 42 100
+4800 keys 0x91
+5000 midi 0x82 72 0
+5100 btn 3
+5200 keys 0
+5300 keys 0x10
+5400 keys 0
+5500 midi 0x80 40 0
+5600 midi 0xB1 64 0
+5700 midi 0xE2 0 64
+5800 midi 0xC1 29 0
+5900 midi 0xC0 4 0
+6000 midi 0x91 60 90
+6100 midi 0x90 36 90
+6300 btndown 3
+6500 shot
+6550 btnup 3
+6600 btn 3
+6700 btn 3
+6800 shot
+6900 midi 0xB1 123 0
+7000 midi 0xB0 123 0
+9000 end

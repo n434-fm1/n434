@@ -1,0 +1,37 @@
+# your own beats: a built-in rhythm that you edit goes to the first empty U number; clearing one; SETUP 20
+5000 btndown 3
+5720 keys 0x100
+5780 keys 0
+5850 btnup 3
+5970 enc 6 2
+6100 shot
+6200 btn 11
+6400 keys 0x4
+6460 keys 0
+6700 btn 9
+7000 shot
+7100 btn 9
+7600 shot
+7700 btn 9
+7900 enc 2 1
+8000 shot
+8050 btn 8
+8200 enc 6 1
+8400 shot
+8500 keys 0x1
+8560 keys 0
+8700 shot
+8800 btn 9
+9000 shot
+9100 btn 9
+9500 btn 11
+9700 btn 11
+9900 enc 3 1
+10100 shot
+10200 btndown 9
+11000 btnup 9
+11100 enc 6 19
+11300 shot
+11400 btn 9
+11900 shot
+12000 end

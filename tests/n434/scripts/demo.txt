@@ -1,0 +1,22 @@
+5000 btndown 9
+5700 btnup 9
+5850 enc 6 -1
+6000 enc 6 -1
+6400 shot
+6500 btn 9
+7000 shot
+7600 btndown 9
+8300 btnup 9
+8450 enc 6 -1
+8600 enc 6 -1
+8900 enc 5 1
+9500 shot
+10000 btn 12
+16000 shot
+17000 btn 12
+17300 btndown 9
+18000 btnup 9
+18300 shot
+18500 btn 9
+19300 shot
+19500 end

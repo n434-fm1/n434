@@ -1,0 +1,38 @@
+# SAVE held = the SETUP screen: write, start empty, load; the first line of SONG
+5000 btn 11
+5150 keys 0x2
+5210 keys 0
+5280 keys 0x10
+5340 keys 0
+5410 btndown 9
+6480 shot
+6560 btnup 9
+6930 shot
+7010 btn 9
+7410 shot
+7490 enc 5 1
+7610 btn 8
+8010 shot
+8090 btndown 9
+8910 enc 6 1
+9280 shot
+9360 enc 5 1
+9730 shot
+9810 btn 9
+10210 shot
+10290 btn 8
+10440 btn 11
+10840 shot
+10920 btndown 9
+11740 enc 6 -1
+12110 shot
+12190 btnup 9
+12310 enc 5 1
+12680 shot
+12760 btn 11
+12910 btn 11
+13060 enc 3 1
+13430 shot
+13910 enc 3 1
+14280 shot
+14560 end

@@ -1,0 +1,30 @@
+# ROLL: a step held, LEN turned to the end of the pattern and on: TIE into the next pattern, longer there, back again; and what the next pattern shows
+4000 btn 3
+4300 btn 3
+4700 btn 11
+5000 keys 0x200000
+5400 enc 3 1
+5450 enc 3 1
+5500 enc 3 1
+5550 enc 3 1
+5700 shot
+6100 enc 3 1
+6200 shot
+6300 enc 3 1
+6400 enc 3 1
+6500 shot
+6600 enc 3 -1
+6700 keys 0
+7000 shot
+7200 enc 5 1
+7500 shot
+7700 enc 5 -1
+7900 keys 0x200000
+8300 enc 3 1
+8400 enc 3 -1
+8500 shot
+8550 enc 3 -1
+8600 shot
+8700 keys 0
+9000 shot
+10000 end

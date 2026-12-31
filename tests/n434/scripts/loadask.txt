@@ -1,0 +1,45 @@
+# LOAD asks when there is work that is not stored; ten seconds = no, KNOB 4 once more = yes, SAVE = store first
+5000 btn 2
+5150 btn 3
+5300 btn 3
+5450 btn 3
+5600 enc 2 1
+5970 shot
+8100 shot
+8180 enc 2 -1
+8550 shot
+8630 btn 8
+8780 enc 2 5
+9000 btndown 8
+10970 shot
+11050 btnup 8
+11170 btndown 9
+11990 btnup 9
+12110 enc 5 1
+12510 shot
+12590 btn 11
+12740 keys 0x2
+12800 keys 0
+13120 shot
+13200 btn 8
+13350 enc 2 3
+13470 btndown 9
+14290 btnup 9
+14410 enc 5 1
+14780 shot
+20310 shot
+20390 btn 11
+20790 shot
+20870 btndown 9
+21690 btnup 9
+21810 enc 5 1
+22180 shot
+22260 btn 9
+22660 shot
+22740 btndown 9
+23560 btnup 9
+23680 enc 5 1
+24050 shot
+24130 enc 6 1
+24500 shot
+24780 end

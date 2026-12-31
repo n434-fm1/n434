@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>N434 - set list</title>
+<style>
+  /* COMMON base.css */
+  /* the colours of the screen of the FM-1 (app_draw.inc) */
+  :root { color-scheme:light; --panel:#ece9e0; --bar:#dad6ca; --line:#cec9bc; --blue:#2654a4; --red:#c4161c; --ink:#24262e; --slot:#46464c; --tick:#a09c92; --dim:#7c4414; --sel:#eed4ac; --cap:#f2eace;
+    --field:#fbfaf5; --soft:#4c4a48; --good:#1c6630; --bad:#a81016; --lamp:#cebeb8; --mark:#2654a4; --stop:#c4161c; --disp:#141010; --seg:#ff2c1c; --segoff:#2a1210; --dtext:#f0ece2; --ddim:#c4bcb2; --mono:ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", Menlo, monospace; }
+  html { overflow-y:scroll; scrollbar-color:var(--slot) var(--bar); }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bar); color:var(--ink); font:15px/1.45 system-ui, "Segoe UI", sans-serif; }
+  main { max-width:1280px; margin:0 auto; padding:16px 18px 90px; }
+  h1 { font:700 28px/1 var(--mono); font-style:italic; margin:0 0 6px; letter-spacing:.02em; } h1 span { color:var(--red); }
+  h2 { font:italic 700 16px/1.3 var(--mono); text-transform:uppercase; margin:0; color:var(--red); }
+  p { margin:0; }
+  button { font:600 14px/1.4 var(--mono); background:var(--blue); color:#fff; border:0; border-radius:3px; padding:8px 13px; cursor:pointer; }
+  button.second { background:var(--cap); color:var(--ink); box-shadow:inset 0 0 0 1.5px var(--slot); }
+  button:disabled, select:disabled, input:disabled { cursor:default; } button:disabled { opacity:.45; }
+  select { font:14px/1.4 var(--mono); background:var(--field); color:var(--ink); border:1.5px solid var(--slot); border-radius:3px; padding:4px 6px; max-width:100%; } select:disabled { color:var(--dim); border-color:var(--tick); background:none; opacity:1; }
+  :focus-visible { outline:2.5px solid var(--blue); outline-offset:2px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  header { justify-content:space-between; margin-bottom:10px; }
+  .small { font-size:13px; color:var(--soft); } .ok { color:var(--good); font-weight:600; } .error { color:var(--bad); font-weight:600; }
+  /* COMMON END */
+  #top { display:flex; gap:8px 12px; flex-wrap:wrap; align-items:center; background:var(--disp); color:var(--dtext); padding:10px 14px; border-radius:4px; border-bottom:4px solid var(--blue); margin:10px 0 14px; }
+  #top b { font:700 17px/1.2 var(--mono); } #count { color:var(--ddim); font-size:14px; margin-right:auto; } #top :focus-visible { outline-color:var(--dtext); }
+  #cols { display:flex; flex-wrap:wrap; gap:14px; align-items:flex-start; } section { flex:1 1 420px; min-width:0; background:var(--panel); border-radius:4px; padding:12px 16px 14px; }
+  .head { border-bottom:3px solid var(--blue); padding-bottom:6px; min-height:35px; } section > .small { margin:8px 0; }
+  .item { display:grid; grid-template-columns:34px 92px 1fr; gap:8px; align-items:center; width:100%; text-align:left; background:var(--field); color:var(--ink); border-radius:3px; padding:7px 10px; margin:0 0 4px; font:14px/1.35 var(--mono); user-select:none; }
+  .item b { font-weight:700; } .item span:last-child { font-size:13px; overflow-wrap:anywhere; } #set .item > span:first-child { color:var(--soft); }
+  #list { min-height:46px; outline-offset:4px; } #list .item { cursor:grab; touch-action:pan-y; } #list .item[aria-selected=true] { background:var(--sel); } #list .item.drag { cursor:grabbing; box-shadow:0 0 0 2px var(--blue); } .gone { color:var(--dim) !important; }
+  #have .item { grid-template-columns:92px 1fr 44px; } #have .item span:last-child { color:var(--mark); text-align:right; font-weight:700; } #have .item:hover:enabled { background:var(--sel); }
+  #tools { margin:8px 0 10px; gap:6px; }
+  .hide { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+</style>
+</head>
+<body>
+<main>
+  <header class="row alone">
+    <div><h1>N<span>434</span> - set list</h1><p class="small">The order of your numbers for LIVE.</p></div>
+    <div class="row">
+      <select id="out" aria-label="MIDI output, to the FM-1"></select><select id="in" aria-label="MIDI input, from the FM-1"></select>
+      <button id="connect">Connect</button>
+    </div>
+  </header>
+  <div class="alone"><p id="status" class="small" role="status">Connect the FM-1 with USB, switch N434 on and click Connect (Chrome or Edge). Close other MIDI programs first.</p></div>
+  <div id="top"><b>SET LIST</b><span id="count">Not read yet</span><button id="undo" class="second" disabled>Undo</button><button id="fill" class="second" disabled>All, as numbered</button><button id="empty" class="second" disabled>Empty the list</button></div>
+  <div id="cols">
+    <section id="set" aria-labelledby="h_set">
+      <div class="row head"><h2 id="h_set">In this order</h2></div>
+      <p class="small" id="tell">In LIVE the list plays from top to bottom. A SETUP can be in it more than once.</p>
+      <div class="row" id="tools"><button id="up" class="second" disabled>Up</button><button id="down" class="second" disabled>Down</button><button id="del" class="second" disabled>Remove</button></div>
+      <div id="list" role="listbox" aria-label="Set list. Up and down: another line. Alt with up or down: move the line. Delete: take it out."></div>
+    </section>
+    <section aria-labelledby="h_have">
+      <div class="row head"><h2 id="h_have">SETUPs on the FM-1</h2></div>
+      <p class="small">Click one to put it in the list, after the chosen line. The names are the sounds of BASS, CHORDS and LEAD.</p>
+      <div id="have"></div>
+    </section>
+  </div>
+</main>
+<div id="spoken" class="hide" aria-live="polite"></div>
+<script>
+// PROTOCOL BEGIN - also used by the test (tests/n434/lists_page_test.js)
+// COMMON ask.js
+const TAG = [0x7D, 0x4E, 0x34];            // 7D 'N' '4'
+const OK = 0, OTHER_TRACK = 1, LOCKED = 3;
+const two = v => [v & 127, v >> 7 & 127], rd2 = (r, i) => r[i] | r[i + 1] << 7;
+const text = (r, i) => { let s = ''; while (r[i]) s += String.fromCharCode(r[i++]); return [s, i + 1]; };
+
+// link: { send(bytes), wait(ms) -> Promise<bytes|null> } ; every question gets one answer with the same cmd, and the next one waits for it
+async function ask(link, cmd, body = [], good = () => true, timeout = 500, tries = 6) {
+  for (let t = 0; t < tries; t++) {
+    link.send([0xF0, ...TAG, cmd, ...body, 0xF7]);
+    const end = Date.now() + timeout;
+    for (let left; (left = end - Date.now()) > 0;) {
+      const r = await link.wait(left);
+      if (!r) { if (globalThis.TRIPS) TRIPS(cmd); break; }
+      if (r[0] === 0xF0 && TAG.every((b, i) => r[1 + i] === b) && r[4] === cmd && good(r)) { if (globalThis.TRIPS) TRIPS(cmd, r, Date.now() + timeout - end); return r; }   // (else a late answer to an earlier try)
+    }
+  }
+  throw new Error('No answer from the FM-1.');
+}
+// the name and version of the firmware (as n434-backup.html asks it); '' when it does not say
+async function getVersion(link) {
+  try { const r = await ask(link, 0, [], undefined, 500, 3); let i = 8 + 4 * r[7], s = ''; while (r[i] && r[i] !== 0xF7) s += String.fromCharCode(r[i++]); return s; } catch (e) { return ''; }
+}
+// COMMON END
+// flags of the FM-1: 2 LIVE, 4 records, 16 asks where to save, 32 the music runs, 64 the list waits to be stored
+const LINES = 32, SETUPS = 20;
+async function getLists(link, tries) {
+  const r = await ask(link, 0x18, [], undefined, 500, tries);
+  if (r[5] !== 1) throw new Error('This page does not fit the version of N434 on the FM-1.');
+  const l = r.slice(7, 7 + LINES), n = l.indexOf(0), u = r[39] | r[40] << 7 | r[41] << 14;
+  return { live: !!(r[6] & 2), waits: !!(r[6] & 64), list: n < 0 ? l : l.slice(0, n), used: Array.from({ length: SETUPS }, (_, i) => !!(u >> i & 1)) };
+}
+const putList = async (link, l) => (await ask(link, 0x19, Array.from({ length: LINES }, (_, i) => l[i] || 0)))[5];
+async function getNames(link) {                      // of each SETUP the three sounds; '' = no SETUP
+  const o = [];
+  for (let k = 0; k * 4 < SETUPS; k++) { const r = await ask(link, 0x1A, [k], r => r[5] === k); for (let i = 6, j = 0; j < 4; j++) { const n = []; for (let t = 0; t < 3; t++) { let s; [s, i] = text(r, i); n.push(s); } if (o.length < SETUPS) o.push(n.join() === ',,' ? null : n); } }
+  return o;
+}
+// PROTOCOL END
+
+if (typeof document !== 'undefined') {
+  // COMMON link.js
+  const $ = id => document.getElementById(id), el = (t, a = {}, ...kids) => { const e = Object.assign(document.createElement(t), a); e.append(...kids); return e; };
+  let midi = null, waiter = null, chain = Promise.resolve(), jobs = 0;   // one thing at a time goes to the FM-1
+  const inbox = [];
+  const say = (t, cls) => { if ($('status').textContent !== t) $('status').textContent = t; $('status').className = cls || 'small'; };   // (a screen reader reads it at every change)
+  const speak = t => { $('spoken').textContent = ''; setTimeout(() => { $('spoken').textContent = t; }, 60); };
+  const link = {
+    send: b => { inbox.length = 0; const o = midi.outputs.get($('out').value); if (!o) throw new Error('The FM-1 is gone. Connect it again.'); o.send(b); },
+    wait: ms => new Promise(res => {
+      if (inbox.length) return res(inbox.shift());
+      const t = setTimeout(() => { waiter = null; res(null); }, ms);
+      waiter = m => { clearTimeout(t); waiter = null; res(m); };
+    }),
+  };
+  function onMsg(e) { const d = Array.from(e.data); if (d[0] !== 0xF0) return; if (d[2] !== 0x4E) { if (link.rows) link.rows(d); return; } if (waiter) waiter(d); else inbox.push(d); }
+  function fill() {
+    for (const [sel, ports] of [[$('out'), midi.outputs], [$('in'), midi.inputs]]) {
+      const keep = sel.value; sel.replaceChildren();
+      for (const p of ports.values()) { sel.append(el('option', { value: p.id, textContent: p.name })); if (p.id === keep || (!keep && /fm-?1|m-?vave|dinghy|n434/i.test(p.name))) sel.value = p.id; }
+    }
+    for (const p of midi.inputs.values()) p.onmidimessage = p.id === $('in').value ? onMsg : null;
+  }
+  async function open() {
+    try {
+      if (!navigator.requestMIDIAccess) throw new Error(globalThis.isSecureContext === false ? 'The browser gives no MIDI to a page that is opened this way (' + location.protocol + '). Open it in another way, or on a computer.' : 'This browser has no Web MIDI: use Chrome or Edge.');
+      if (!midi) { midi = await navigator.requestMIDIAccess({ sysex: true }); midi.onstatechange = fill; }
+      fill(); say('Connecting…'); await Promise.all([midi.inputs.get($('in').value), midi.outputs.get($('out').value)].map(p => p && p.open && p.open().catch(() => {})));   // (the browser opens a port by itself too, but maybe after the first answer)
+      return true;
+    } catch (e) { say(e.message, 'error'); return false; }
+  }
+  // COMMON END
+  let st = null, names = [], list = [], at = 0, timer = 0, back = [], held = list, sending = false;   // back: the lists before, for Undo; held: the list as the FM-1 has it
+  const job = f => { $('connect').dataset.busy = ++jobs; return chain = chain.then(f).then(() => {}, e => fail(e)).then(() => { $('connect').dataset.busy = --jobs || ''; }); };   // (busy: n434.html waits for it before another tab talks)
+  function fail(e) {
+    if (/^No answer|gone/.test(e.message)) { st = null; clearTimeout(timer); say(e.message + ' Is N434 on (v1.8 or newer), are the right ports chosen, and is no other MIDI program open?', 'error'); }
+    else say(e.message, 'error');
+    draw();
+  }
+  const what = s => names[s - 1] ? names[s - 1].join(', ') : 'empty: LIVE skips it';
+  const can = () => !!st && !st.live;
+  function draw(focus) {
+    const n = list.length;
+    at = Math.max(0, Math.min(at, n - 1));
+    $('count').textContent = !st ? 'Not read yet' : n ? n + ' of ' + LINES + ' lines' : 'No list: LIVE plays every SETUP, as numbered';
+    $('undo').disabled = !can() || !back.length; $('fill').disabled = !can() || !names.some(x => x); $('empty').disabled = !can() || !n;
+    $('up').disabled = !can() || !n || at === 0; $('down').disabled = !can() || !n || at === n - 1; $('del').disabled = !can() || !n;
+    while ($('list').children.length > n) $('list').lastChild.remove();
+    while ($('list').children.length < n) { const d = el('div', { className: 'item' }, el('span'), el('b'), el('span')); d.setAttribute('role', 'option'); $('list').append(d); }
+    list.forEach((s, i) => {
+      const d = $('list').children[i], me = i === at, t = [i + 1 + '.', 'SETUP ' + s, what(s)];
+      t.forEach((x, k) => { if (d.children[k].textContent !== x) d.children[k].textContent = x; });
+      d.children[2].className = names[s - 1] ? '' : 'gone'; d.setAttribute('aria-selected', me); d.tabIndex = me ? 0 : -1;
+    });
+    $('list').tabIndex = n ? -1 : 0;
+    if (focus && n) { $('list').children[at].focus(); $('list').children[at].scrollIntoView({ block: 'nearest' }); }
+    const here = names.map((x, i) => x && i + 1).filter(x => x).join();
+    if ($('have').dataset.k !== here + names.join()) {
+      $('have').dataset.k = here + names.join();
+      $('have').replaceChildren(...names.flatMap((x, i) => x ? [el('button', { className: 'item', type: 'button', onclick: () => add(i + 1) }, el('b', { textContent: 'SETUP ' + (i + 1) }), el('span', { textContent: x.join(', ') }), el('span', { textContent: 'Add' }))] : []));
+      if (st && !here) $('have').textContent = 'There are no SETUPs yet. Hold SAVE on the FM-1 to make one.';
+    }
+    for (const b of $('have').querySelectorAll('button')) b.disabled = !can() || n >= LINES;
+  }
+  const tell = () => say(!st ? '' : st.live ? 'Connected. The FM-1 is in LIVE: you can look, but not change the list.' : st.waits ? 'Connected. The list is in the FM-1. It is stored for good when the music stands still and SET LIST is not on its screen.' : 'Connected. The list is stored in the FM-1.', 'ok');
+  // a change goes to the FM-1 at once; what comes in the meantime goes after it, only the last one
+  function change(l, i, t, undo) {
+    if (!can()) return;
+    if (!undo) { back.push([list, at]); if (back.length > 50) back.shift(); }
+    list = l; at = i; draw(t.focus); if (t.say) speak(t.say); send();
+  }
+  function send() {
+    if (sending) return;
+    sending = true;
+    job(async () => {
+      try {
+        while (list !== held) {
+          const l = list, rc = await putList(link, l); held = l;
+          if (rc !== OK) { back = []; await read(); throw new Error(rc === LOCKED ? 'The FM-1 is in LIVE: the list stays as it was.' : 'That did not work (code ' + rc + ').'); }
+          st = await getLists(link); tell();
+        }
+      } finally { sending = false; }
+    });
+  }
+  async function read() { const s = await getLists(link); names = await getNames(link); st = s; list = held = s.list; draw(); tell(); }
+  function poll() {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (!st) return;
+      if (document.hidden || !$('cols').offsetParent || sending || drag) return poll();
+      job(async () => {
+        const s = await getLists(link);
+        if (sending || drag) return;
+        if (s.used.join() !== st.used.join() || s.used.some((x, i) => x !== !!names[i])) { names = await getNames(link); if (sending || drag) return; }
+        if (s.list.join() !== list.join()) { back = []; list = held = s.list; }   // (changed on the FM-1)
+        const was = JSON.stringify(st); st = s; if (JSON.stringify(s) !== was) { draw(); tell(); }
+      }).then(() => { if (st) poll(); });
+    }, 1000);
+  }
+  const line = (i, l = list) => 'Line ' + (i + 1) + ': SETUP ' + l[i];
+  function add(s) { if (list.length >= LINES) return; const i = list.length ? at + 1 : 0, l = list.slice(); l.splice(i, 0, s); change(l, i, { say: line(i, l) + ' added.' }); $('list').children[at].scrollIntoView({ block: 'nearest' }); }
+  function move(d, focus) { const i = at + d; if (i < 0 || i >= list.length) return; const l = list.slice(); l.splice(i, 0, ...l.splice(at, 1)); change(l, i, { focus, say: focus ? '' : line(i, l) }); }
+  function del(focus) { if (!list.length) return; const l = list.slice(), [s] = l.splice(at, 1); change(l, at, { focus, say: 'SETUP ' + s + ' taken out.' }); if (focus && !l.length) $('list').focus(); }
+  const keep = b => { if (b.disabled) { const o = [$('up'), $('down'), $('del'), $('undo')].find(x => !x.disabled); (o || $('list')).focus(); } };   // (a button that goes dark would lose the focus)
+  $('up').onclick = () => { move(-1); keep($('up')); }; $('down').onclick = () => { move(1); keep($('down')); }; $('del').onclick = () => { del(); keep($('del')); };
+  $('undo').onclick = () => { const [l, i] = back.pop(); change(l, i, { say: 'Undone.' }, true); keep($('undo')); };
+  $('fill').onclick = () => change(names.flatMap((x, i) => x ? [i + 1] : []), 0, { say: 'All SETUPs are in the list.' });
+  $('empty').onclick = () => { change([], 0, { say: 'The list is empty.' }); keep($('empty')); };
+  $('list').onkeydown = e => {
+    const d = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+    if (e.key === 'Delete' || e.key === 'Backspace') del(true);
+    else if ((e.ctrlKey || e.metaKey) && e.key === 'z') { if (!$('undo').disabled) { $('undo').onclick(); draw(true); } }
+    else if (d && e.altKey) move(d, true);
+    else if (d || e.key === 'Home' || e.key === 'End') { at = d ? at + d : e.key === 'Home' ? 0 : LINES; draw(true); }
+    else return;
+    e.preventDefault();
+  };
+  // drag a line with the mouse: the others make room
+  let drag = null;
+  $('list').onpointerdown = e => { const d = e.target.closest('.item'); if (!d || e.button) return; at = [...$('list').children].indexOf(d); draw(true); if (!can() || e.pointerType === 'touch') return; drag = { from: list, i: at }; $('list').setPointerCapture(e.pointerId); };
+  $('list').onpointermove = e => {
+    if (!drag) return;
+    const rows = [...$('list').children]; let i = rows.findIndex(r => e.clientY < r.getBoundingClientRect().bottom); if (i < 0) i = rows.length - 1;
+    if (i !== at) { list = list.slice(); list.splice(i, 0, ...list.splice(at, 1)); at = i; draw(); }
+    rows.forEach((r, k) => r.classList.toggle('drag', k === at));
+  };
+  const drop = ok => { if (!drag) return; const { from, i } = drag, l = list, to = at; drag = null; for (const r of $('list').children) r.classList.remove('drag'); list = from; at = i; if (ok && l.join() !== from.join()) change(l, to, { focus: true }); else draw(true); };
+  $('list').onpointerup = () => drop(true); $('list').onpointercancel = () => drop(false);
+
+  $('connect').onclick = async () => {
+    if (!await open()) return;
+    job(async () => { st = null; back = []; await getLists(link, 3); $('connect').fw = await getVersion(link); await read(); poll(); });
+  };
+  $('out').onchange = $('in').onchange = () => { fill(); st = null; clearTimeout(timer); draw(); say('Port changed: click Connect.'); };
+  draw();
+}
+</script>
+</body>
+</html>

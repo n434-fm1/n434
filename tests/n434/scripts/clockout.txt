@@ -1,0 +1,11 @@
+# CLOCK = OUT: GLO, SELECT x2 = SETTINGS, KNOB 4 to OUT; PLAY start = FA + 24 ticks a beat, stop = FC
+4000 btn 7
+4050 btn 7
+4100 enc 0 1
+4200 enc 0 1
+4300 enc 5 1
+4400 enc 5 1
+4500 shot
+5000 btn 12
+7000 btn 12
+7200 end

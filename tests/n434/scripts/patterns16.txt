@@ -1,0 +1,85 @@
+# sixteen patterns per track: KNOB 4 on ROLL goes on past D up to P (turned very fast: a pattern a tick), COPY PATTERN to P,
+# P on a line of the SONG, stored in a SETUP, emptied and loaded again
+4000 btn 3
+4200 btn 3
+4400 btn 11
+4900 keys 0x1
+4950 keys 0
+5000 keys 0x80
+5050 keys 0
+5300 enc 5 1
+5500 enc 5 1
+5700 enc 5 1
+5900 enc 5 1
+6100 enc 5 1
+6300 shot
+6320 enc 5 1
+6340 enc 5 1
+6360 enc 5 1
+6380 enc 5 1
+6400 enc 5 1
+6420 enc 5 1
+6440 enc 5 1
+6460 enc 5 1
+6480 enc 5 1
+6500 enc 5 1
+6520 enc 5 1
+6700 shot
+6900 keys 0x4
+6950 keys 0
+7000 keys 0x200
+7050 keys 0
+7200 shot
+7300 enc 0 1
+7400 enc 0 1
+7600 enc 3 1
+7750 enc 3 1
+7900 enc 3 1
+8100 shot
+8200 enc 0 1
+8300 btndown 11
+8900 btnup 11
+9100 enc 5 1
+9500 enc 3 1
+9540 enc 3 1
+9580 enc 3 1
+9620 enc 3 1
+9660 enc 3 1
+9700 enc 3 1
+9740 enc 3 1
+9780 enc 3 1
+9820 enc 3 1
+9860 enc 3 1
+9900 enc 3 1
+9940 enc 3 1
+9980 enc 3 1
+10020 enc 3 1
+10060 enc 3 1
+10100 enc 3 1
+10400 shot
+10600 btn 12
+13400 shot
+13600 btn 12
+14000 btndown 9
+14700 btnup 9
+14900 shot
+15000 btn 9
+15600 shot
+15900 btndown 9
+16600 btnup 9
+16700 keys 0x1
+16750 keys 0
+16800 enc 6 1
+16900 shot
+17000 enc 5 1
+17400 shot
+17600 btn 11
+17900 shot
+18000 btndown 9
+18700 btnup 9
+18800 enc 6 -1
+19000 shot
+19100 enc 5 1
+19500 shot
+19700 btn 9
+20000 end

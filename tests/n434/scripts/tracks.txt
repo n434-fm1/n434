@@ -1,0 +1,63 @@
+# TRACKS: SEL picks LEAD > DRUMS > BASS > CHORDS > LEAD; sound, ARP and HOLD per track, MIX, key up after changing
+100 btn 8
+3200 shot
+3300 btn 3
+3500 shot
+3600 enc 6 2
+3700 keys 0x80
+3800 keys 0
+3900 btn 10
+4000 shot
+4100 btn 12
+4300 btn 3
+4500 shot
+4600 btn 10
+4700 btndown 12
+5300 btnup 12
+4800 keys 0x01
+5000 keys 0
+5200 shot
+5300 btn 3
+5400 enc 6 1
+5600 keys 0x891
+5800 btn 3
+6000 shot
+6200 keys 0
+6400 btn 0
+6500 keys 0x100000
+6900 keys 0
+6950 btndown 3
+7300 enc 5 -30
+7310 enc 2 5
+7320 enc 3 5
+7500 shot
+7550 btnup 3
+7600 btn 3
+7800 btn 6
+8000 shot
+8100 btn 6
+8200 btn 2
+8300 shot
+8400 btn 11
+8600 shot
+8700 btn 11
+8800 enc 0 1
+8900 shot
+9000 btn 7
+9200 shot
+9300 btn 3
+9500 shot
+9600 btn 2
+9800 shot
+9900 enc 0 1
+9950 enc 0 1
+10000 shot
+10100 btndown 3
+10700 btnup 3
+12000 shot
+12100 btn 3
+12300 shot
+12400 btn 8
+12600 btn 9
+12800 shot
+13000 end

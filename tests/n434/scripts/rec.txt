@@ -1,0 +1,55 @@
+# RECORD: a rhythm, real time, on DRUMS; SAVE on its number
+4000 btn 3
+4100 btn 11
+4200 btn 11
+4300 btn 0
+4350 btn 0
+4500 shot
+4700 btn 13
+5200 shot
+6700 keys 0x80
+6760 keys 0
+6950 keys 0x2000
+7010 keys 0
+7200 keys 0x80
+7260 keys 0
+7450 keys 0x2000
+7510 keys 0
+7700 keys 0x80
+7760 keys 0
+7950 keys 0x2000
+8010 keys 0
+8200 keys 0x80
+8260 keys 0
+8450 keys 0x2000
+8510 keys 0
+8700 keys 0x80
+8760 keys 0
+8950 keys 0x2000
+9000 shot
+9010 keys 0
+9200 keys 0x80
+9260 keys 0
+9450 keys 0x2000
+9510 keys 0
+9700 keys 0x80
+9760 keys 0
+9950 keys 0x2000
+10010 keys 0
+10200 keys 0x80
+10260 keys 0
+10450 keys 0x2000
+10510 keys 0
+10900 btn 13
+11100 shot
+11300 btn 9
+11500 shot
+11700 btn 9
+12000 shot
+12200 btn 11
+12300 btn 11
+12400 btn 11
+12450 btn 11
+12500 btn 13
+12700 shot
+15000 end

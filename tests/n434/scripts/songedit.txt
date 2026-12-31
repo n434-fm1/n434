@@ -1,0 +1,46 @@
+# COPY PATTERN, SONG EDIT: copy and delete lines, the end = STOP, SAVE to a SETUP, playing to the end
+4000 btn 3
+4200 btn 3
+4400 btn 11
+4900 keys 0x1
+4950 keys 0
+5000 keys 0x80
+5050 keys 0
+5100 enc 0 1
+5200 enc 0 1
+5300 shot
+5400 enc 4 1
+5700 shot
+6200 enc 3 1
+6300 enc 4 1
+6500 shot
+6600 enc 0 1
+6700 enc 5 1
+7000 keys 0x100
+7050 keys 0
+7100 keys 0x4
+7150 keys 0
+7200 shot
+7300 btndown 11
+7900 btnup 11
+7940 enc 5 1
+8000 enc 2 1
+8040 enc 3 1
+8300 enc 5 1
+8320 enc 3 1
+8400 enc 0 1
+8500 enc 3 1
+8700 shot
+9500 enc 2 -2
+9700 enc 4 1
+9900 shot
+10700 enc 5 1
+10800 shot
+10900 btn 9
+11200 btn 9
+11600 shot
+11800 enc 2 1
+11900 btn 12
+12500 shot
+19000 shot
+19100 end

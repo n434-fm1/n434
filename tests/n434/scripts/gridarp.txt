@@ -1,0 +1,23 @@
+# GRID ARP and p-lock: SEQ x5 = GRID, SELECT = GRID ARP, step 2 on, step 1 held + KNOB 1 = lock
+4000 btn 11
+4060 btn 11
+4120 btn 11
+4180 btn 11
+4240 btn 11
+4400 enc 0 1
+4600 shot
+4700 keys 0x1
+4800 enc 2 -10
+4900 shot
+5000 keys 0
+5100 keys 0x4
+5200 keys 0
+5300 keys 0x10
+5400 keys 0
+5500 shot
+5600 btn 8
+5700 keys 0x1
+6500 keys 0
+6600 btn 11
+6700 shot
+7000 end

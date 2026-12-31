@@ -1,0 +1,98 @@
+# run through sounds and the rhythm banks 91.r..A8.r (pad 9 = previous pattern, pad 10 = next)
+3000 shot
+5600 enc 6 1
+5700 enc 6 1
+5800 enc 6 1
+5900 enc 6 1
+6000 enc 6 1
+6100 enc 6 1
+6200 enc 6 1
+6300 enc 6 1
+6400 enc 6 1
+6500 enc 6 1
+6600 enc 6 1
+6700 enc 6 1
+6800 enc 6 1
+6900 enc 6 1
+7000 enc 6 1
+7100 enc 6 1
+7200 enc 6 1
+7300 enc 6 1
+7400 enc 6 1
+7500 enc 6 1
+7600 enc 6 1
+7700 enc 6 1
+7800 enc 6 1
+7900 enc 6 1
+8000 enc 6 1
+8100 enc 6 1
+8200 enc 6 1
+8440 shot
+8540 keys 0x91
+9540 keys 0
+9740 enc 6 1
+9840 enc 6 1
+9940 enc 6 1
+10040 enc 6 1
+10140 enc 6 1
+10240 enc 6 1
+10340 enc 6 1
+10440 enc 6 1
+10540 enc 6 1
+10640 enc 6 1
+10740 enc 6 1
+10840 enc 6 1
+10940 enc 6 1
+11040 enc 6 1
+11140 enc 6 1
+11240 enc 6 1
+11340 enc 6 1
+11440 enc 6 1
+11540 enc 6 1
+11640 enc 6 1
+11740 enc 6 1
+11840 enc 6 1
+11940 enc 6 1
+12040 enc 6 1
+12140 enc 6 1
+12240 enc 6 1
+12340 enc 6 1
+12440 enc 6 1
+12540 enc 6 1
+12640 enc 6 1
+12740 enc 6 1
+12840 enc 6 1
+12940 enc 6 1
+13040 enc 6 1
+13140 enc 6 1
+13240 enc 6 1
+13340 enc 6 1
+13440 enc 6 1
+13540 enc 6 1
+13780 shot
+13930 btn 7
+14180 enc 0 1
+14780 keys 0x100000
+14880 keys 0
+15080 shot
+15180 keys 0x100000
+15260 keys 0
+15380 keys 0x100000
+15460 keys 0
+15580 keys 0x100000
+15660 keys 0
+15780 keys 0x100000
+15860 keys 0
+15980 keys 0x100000
+16060 keys 0
+16180 keys 0x100000
+16260 keys 0
+16380 keys 0x100000
+16460 keys 0
+16580 keys 0x100000
+16660 keys 0
+16780 shot
+16880 btn 12
+19380 shot
+19880 btn 12
+20380 end

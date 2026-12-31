@@ -1,0 +1,43 @@
+# SONG: patterns A and B on ROLL, lines, columns, 1x, TIMES, playing, stopping
+4000 btn 11
+4500 keys 0x1
+4560 keys 0
+4600 keys 0x100
+4660 keys 0
+4800 enc 5 1
+5000 keys 0x10
+5060 keys 0
+5200 shot
+5300 btndown 11
+5900 shot
+5950 btnup 11
+5970 enc 3 1
+6240 enc 3 1
+6300 shot
+6500 enc 2 1
+6580 enc 3 1
+6700 enc 4 1
+6800 enc 5 1
+6860 enc 3 1
+7000 shot
+7100 btn 3
+7200 enc 3 -1
+7400 shot
+7500 enc 2 1
+7600 enc 5 1
+7800 shot
+7900 enc 2 -5
+8000 btn 12
+8600 shot
+9200 shot
+10400 shot
+11500 shot
+12600 shot
+14800 shot
+15000 btn 12
+15200 shot
+15300 enc 2 5
+15400 enc 2 1
+15500 enc 5 -1
+15700 shot
+15900 end

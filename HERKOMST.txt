@@ -1,0 +1,62 @@
+HERKOMST (ORIGINS) - N434 v1.10.1
+Who made what. The full licence table of Dinghy and Felucca is in LICENSING.md.
+
+OUR OWN WORK (GPL-3.0-only)
+  - The synthesizer: firmware/src/n434.c and firmware/src/n434/ (sound engine, effects, arpeggiator, rhythms, screens
+    and controls), except the Colundi table.
+  - The tracks (v1.1.0): dividing the voices over BASS, CHORDS and LEAD, the mix, SETUPs, MIDI per track and their controls.
+  - The piano roll ROLL (v1.2.0): patterns per track, playing, playing in, storing and the page (n434_roll.c, app_roll.inc).
+  - The song with lines per track SONG (v1.3.0): four patterns per track, playing, the page and storing it in the SETUP (n434_player.c,
+    app_song.inc, app_setup.inc).
+  - The shorter routes and keeping work that isn't stored (v1.4.0): app_input.inc, app_loop.inc, app_data.inc and app_setup.inc.
+  - The storage of 20 SETUPs and moving the old SETUPs (v1.5.0): setup_store.h, app_setup.inc and tests/n434/test_store.c.
+  - The storage of 88 rhythms of your own (v1.5.0): app_data.inc and tests/n434/test_own.c.
+  - Loading a stored sector without a buffer in between (v1.5.1): sector_load.h.
+  - Sixteen patterns per track and the packed SETUP (v1.6.0): app_setup.inc, n434_player.c and tests/n434/test_setups.c.
+  - LIVE, the SET LIST and PLAY/REC (v1.7.0): app_live.inc, n434_player.c, tests/n434/test_next.c and test_gig.c.
+  - The MIDI files (v1.7.0): n434-midi.html and tools/n434/midi/. The WebAssembly in the page is our own player, compiled; nothing of others is in it.
+  - Faster arithmetic with the same result (v1.7.1): n434_mul.h, n434_fx.c, n434_effects.c, n434_drums.c and n434_player.c.
+  - GROOVE, CHANCE per note and LIVE FX (v1.8.0): n434_player.c, n434_arp.c, n434_roll.c, app_live.inc and tests/n434/test_groove.c. The tables of FEEL are
+    our own, made by ear; no groove template of others is in it.
+  - What keeps old and new versions apart (v1.8.0): docs/N434-DATA.md, tests/n434/keep_test.js and the data in tests/n434/keep/.
+  - The four demo songs (v1.8.0): demo_data.h. Written by ourselves for N434, notes, chords, rhythms and all; no samples, no melodies of others.
+  - The 160 sounds (61 new in v1.2.1, programmed by ourselves), 64 arpeggio styles, the list of chords, 88 rhythms and 4 drum kits.
+  - The drums: computed, without samples. 808 and 909 only name the style of the sound.
+  - The pictures and the voice at start-up: our own pictures and our own recording.
+  - The backup page n434-backup.html, the MIDI page n434-midi.html, the sounds page n434-sounds.html (v1.8.0,
+    with app_edit.inc and tools/n434/sounds/), the pages n434-roll.html and n434-setlist.html (v1.8.0,
+    with app_pages.inc), the pages n434-grid.html and n434-song.html (v1.9.0, with app_beats.inc), the page n434-cockpit.html (v1.10.0, with
+    app_cockpit.inc), what the pages share (tools/n434/page/common/), the tests in tests/n434/ and the tools in tools/n434/.
+  Made with the help of Claude (Anthropic).
+
+DINGHY AND FELUCCA (GPL-3.0-only)
+  - Dinghy 0.6.1 by zvenson, https://github.com/zvenson/dinghy : the platform, the storage, MIDI, the backup over USB,
+    the host build and docs/. In these files only names and the package number were changed.
+    Exceptions:
+    v1.1.0: firmware/src/kit_midi.h got an addition of ours for MIDI per track (noted at the top of that file).
+    v1.8.0: firmware/src/kit_backup.h passes requests that it doesn't know on to N434 (BACKUP_MORE).
+    v1.9.0: platform.c and kit_backup.h no longer lose a question from the page that comes in between two looks (APP_SYSEX), and platform.c
+    fades the sound out before the flash is written (hush.h, our own work).
+    v1.3.0: firmware/src/platform.c (slot_sect_load) and tests/host.c (slot_sect_load, slot_sect_save and HOST_STORE) got a few lines
+    of ours to store a separate sector per SETUP; they are marked with "N434".
+    v1.3.0: platform.c lets the volume of the MASTER knob glide instead of jump; the arithmetic is our own work
+    (firmware/src/master_glide.h).
+    v1.3.1: platform.c handles volume and USB audio per 32 samples (audio_out) instead of after the whole block.
+    v1.3.1: the tempo measurement in firmware/src/kit_clock.h (from OberVave, through Dinghy) was rewritten: finer in time, over
+    more beats, and the correction to the beat of the clock was replaced by a simpler one of our own. The rest is unchanged.
+    tests/host.c got a small clock for it (fm1_ticks) and tests/clock_sync_test.py eight more checks on the tempo.
+    v1.5.0: firmware/src/store.h and kit_backup.h got an area of ours for the SETUPs and the rhythms of your own (marked with "N434";
+    because of it there are 7 slots instead of 8), tests/host.c a piece of imitated flash for it, and the tests smk_flash_test.c and
+    backup_test.c the new sizes.
+    v1.5.1: platform.c loads a sector through our sector_load.h; slot_sect_save, which nothing used any more, is gone there.
+    v1.6.0: app.ld got the section .lowram (the patterns, in RAM that was free), platform.c clears it at the start and tools/build.py checks it.
+  - Felucca by Leo Kuroshita (Huegelton Instruments), https://github.com/hugelton/Felucca : the base of Dinghy.
+  - SLOOP (isod89), genkigenki/makkuro, OberVave and Skiff: see LICENSING.md.
+  - FM-1 Mirror by Patrick F. Kellogg (MIT) and the Terminus font (SIL OFL 1.1): see LICENSING.md.
+  - Dinghy's logo is not included; that belongs to Dinghy only.
+
+COLUNDI
+  - The "everyOne" series of pitches (tools/n434/colundi/, firmware/src/n434/colundi.h) is not ours.
+    It is used with the consent of the people who published the series and its Scala file. Both asked not to be credited.
+    N434 is not affiliated with or endorsed by colundi. No formal licence is known for the series.
+    Each pitch may be off by about 0.39 percent. Our rounding stays far within that: at most 0.012 percent.

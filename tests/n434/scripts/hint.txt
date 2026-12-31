@@ -1,0 +1,19 @@
+# GRID, hold a key without turning: the title goes through the possibilities
+5000 btn 11
+5100 btn 11
+5200 btn 11
+5300 btn 11
+5400 btn 11
+5800 keys 0x4
+6300 shot
+7400 shot
+8600 shot
+9800 shot
+10000 keys 0
+10400 keys 0x2
+10900 shot
+12000 shot
+13200 shot
+14400 shot
+14600 keys 0
+15000 end

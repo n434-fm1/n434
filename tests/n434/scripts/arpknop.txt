@@ -1,0 +1,8 @@
+# ARP: short = on/off, long = ARPEGGIO page
+4000 btn 10
+4300 shot
+4400 btndown 10
+5100 shot
+5200 btnup 10
+5400 shot
+6000 end

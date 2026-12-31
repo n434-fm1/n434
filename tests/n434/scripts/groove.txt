@@ -1,0 +1,62 @@
+# groovebox PADS, chance, ratchet, sound lock, euclidean, solo, COLUNDI
+4000 btn 12
+4050 btn 7
+4200 enc 0 1
+4500 shot
+4600 keys 0x20
+4700 keys 0
+4800 shot
+5000 keys 0x2
+6000 keys 0
+6200 keys 0x8
+7700 keys 0
+7800 keys 0x8000
+7900 keys 0
+8000 shot
+8100 keys 0x20000
+8200 keys 0
+8300 keys 0x400000
+8400 keys 0
+8500 shot
+8600 enc 0 -1
+8800 enc 5 1
+8820 enc 5 1
+8840 enc 5 1
+8860 enc 5 1
+8880 enc 5 1
+8900 enc 5 1
+8920 enc 5 1
+8940 enc 5 1
+8960 enc 5 1
+8980 enc 5 1
+9000 enc 5 1
+9120 shot
+9220 keys 0x1001
+9720 keys 0
+9820 btn 12
+10020 btn 11
+10090 btn 11
+10160 btn 11
+10230 btn 11
+10300 btn 11
+10420 keys 0x1
+10520 enc 6 -5
+10620 shot
+10720 enc 1 2
+10820 shot
+10920 enc 0 3
+10970 enc 0 3
+11020 enc 0 1
+11120 shot
+11220 keys 0
+11420 keys 0x2
+11520 enc 6 1
+11570 enc 6 1
+11620 shot
+11720 keys 0
+11920 keys 0x8
+12720 keys 0
+12820 shot
+12920 btn 12
+14520 btn 12
+14720 end

@@ -1,0 +1,70 @@
+# SEQ, GLO, SEL held + key = track, TAP, SEL past DRUMS and back
+5000 btn 11
+5400 shot
+5480 btn 11
+5880 shot
+5960 btn 11
+6360 shot
+6440 btn 11
+6840 shot
+6920 btn 11
+7320 shot
+7400 btn 8
+7550 btn 11
+7700 enc 0 1
+8070 shot
+8150 btn 8
+8300 btn 11
+8700 shot
+8780 btn 8
+8930 btn 7
+9330 shot
+9410 btn 7
+9810 shot
+9890 enc 0 1
+10260 shot
+10340 btn 8
+10490 btndown 3
+11460 shot
+11540 keys 0x2
+11600 keys 0
+11920 shot
+12000 keys 0x20
+12060 keys 0
+12380 shot
+12460 keys 0x100
+12520 keys 0
+12840 shot
+12920 keys 0x4000000
+12980 keys 0
+13350 keys 0x4000000
+13410 keys 0
+13780 keys 0x4000000
+13840 keys 0
+14160 shot
+14240 btnup 3
+14610 shot
+14690 btn 4
+14840 btn 3
+15240 shot
+15320 btn 3
+15720 shot
+15800 btn 3
+16200 shot
+16280 btn 8
+16430 btn 11
+16830 shot
+16910 btn 3
+17310 shot
+17390 btn 3
+17790 shot
+17870 btndown 3
+18590 keys 0x100
+18650 keys 0
+18720 btnup 3
+19090 shot
+19170 btn 7
+19570 shot
+19650 btn 3
+20050 shot
+20330 end

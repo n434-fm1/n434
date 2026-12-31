@@ -1,0 +1,31 @@
+# a beat that is in the SETUP still asks before another one is edited; loading asks only when something changed since
+5000 btndown 3
+5820 keys 0x100
+5880 keys 0
+5950 btnup 3
+6070 btn 11
+6220 keys 0x4
+6280 keys 0
+6350 btndown 9
+7170 btnup 9
+7290 btn 9
+7690 shot
+7770 enc 6 1
+7890 keys 0x4
+7950 keys 0
+8270 shot
+8350 enc 6 -1
+8720 shot
+8800 btndown 9
+9620 btnup 9
+9740 enc 5 1
+10110 shot
+10190 keys 0x10
+10250 keys 0
+10320 btndown 9
+11140 btnup 9
+11260 enc 5 1
+11630 shot
+11710 btn 9
+12110 shot
+12390 end

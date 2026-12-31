@@ -1,0 +1,21 @@
+# controllers: CC 74 cutoff, bank select + program change, RPN bend range, knob -> CC out
+4000 midi 0xB0 74 10
+4100 keys 0x1
+4500 keys 0
+4600 shot
+5000 midi 0xB0 0 0
+5010 midi 0xB0 32 0
+5020 midi 0xC0 4 0
+5300 shot
+5600 midi 0xB0 32 1
+5610 midi 0xC0 0 0
+5900 shot
+6000 midi 0xB0 101 0
+6010 midi 0xB0 100 0
+6020 midi 0xB0 6 12
+6100 midi 0xB0 1 0
+6200 btn 4
+6400 enc 2 3
+6500 enc 3 -2
+6700 shot
+7000 end

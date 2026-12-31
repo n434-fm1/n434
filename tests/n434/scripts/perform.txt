@@ -1,0 +1,24 @@
+# PERFORM: GLO, swing, transpose, TAP (SEL held + last lower key), COMPARE
+4000 btn 7
+4200 shot
+4300 enc 3 5
+4400 enc 2 3
+4450 btndown 3
+5000 keys 0x4000000
+5060 keys 0
+5500 keys 0x4000000
+5560 keys 0
+6000 keys 0x4000000
+6060 keys 0
+6500 keys 0x4000000
+6560 keys 0
+6700 shot
+6800 btnup 3
+7000 shot
+13700 btn 8
+13900 enc 2 -20
+14000 btndown 8
+14700 shot
+14800 btnup 8
+15000 shot
+15200 end

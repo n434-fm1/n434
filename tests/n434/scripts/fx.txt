@@ -1,0 +1,36 @@
+# INS-FX, REV/DELAY, UNISON
+100 keys 0x0091
+300 btn 2
+400 enc 2 1
+500 enc 3 2
+520 enc 3 2
+540 enc 3 2
+560 enc 3 2
+580 enc 3 2
+600 enc 4 30
+1200 shot
+1300 enc 0 1
+1400 enc 2 -10
+1800 shot
+1900 enc 0 1
+2000 enc 2 1
+2100 enc 3 3
+2600 shot
+2700 enc 0 1
+2800 enc 2 20
+3400 shot
+3500 enc 0 -1
+3600 enc 3 1
+4000 enc 0 1
+4400 shot
+4500 enc 0 -3
+4600 enc 3 5
+5000 enc 0 1
+5400 shot
+5500 btn 7
+5550 btn 7
+5600 enc 0 1
+5700 enc 5 1
+6200 shot
+6300 keys 0x0000
+7000 end

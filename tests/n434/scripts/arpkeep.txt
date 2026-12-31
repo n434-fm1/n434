@@ -1,0 +1,33 @@
+# the same for an edited arpeggio, and it goes along in a SETUP
+5000 btn 11
+5150 btn 11
+5300 btn 11
+5450 btn 11
+5600 btn 11
+5750 enc 0 1
+5870 keys 0x1
+5930 keys 0
+6250 shot
+6330 enc 6 1
+6700 shot
+6780 enc 6 -1
+7150 shot
+7230 enc 6 1
+7350 enc 0 -1
+7470 keys 0x4
+7530 keys 0
+7850 shot
+13130 btndown 9
+13950 btnup 9
+14070 btn 9
+14470 shot
+14550 btn 8
+14700 enc 6 -1
+14820 btn 11
+14970 btn 11
+15120 btn 11
+15270 btn 11
+15420 btn 11
+15570 enc 0 1
+15940 shot
+22220 end

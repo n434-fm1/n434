@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>N434 - backup</title>
+<style>
+  /* the colours of the screen of the FM-1 (app_draw.inc), as in n434-sounds.html */
+  :root { color-scheme:light; --panel:#ece9e0; --bar:#dad6ca; --line:#cec9bc; --blue:#2654a4; --red:#c4161c; --ink:#24262e; --slot:#46464c; --tick:#a09c92; --dim:#7c4414; --cap:#f2eace;
+    --field:#fbfaf5; --soft:#4c4a48; --good:#1c6630; --bad:#a81016; --lamp:#cebeb8; --stop:#c4161c; --disp:#141010; --seg:#ff2c1c; --dtext:#f0ece2; --mono:ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", Menlo, monospace; }
+  html { overflow-y:scroll; scrollbar-color:var(--slot) var(--bar); }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bar); color:var(--ink); font:16px/1.5 system-ui, "Segoe UI", sans-serif; }
+  main { max-width:680px; margin:0 auto; padding:22px 18px 60px; }
+  h1 { font:italic 700 28px/1 var(--mono); margin:0 0 8px; letter-spacing:.02em; }
+  h1 span { color:var(--red); }
+  .sub { color:var(--soft); margin:0 0 18px; font-size:14px; }
+  section { background:var(--panel); border-radius:4px; padding:14px 18px 16px; margin-bottom:14px; }
+  h2 { font:italic 700 16px/1.3 var(--mono); text-transform:uppercase; margin:0 0 10px; padding-bottom:7px; color:var(--red); border-bottom:3px solid var(--blue); }
+  p { margin:6px 0; }
+  button { font:600 15px/1.4 var(--mono); background:var(--blue); color:#fff; border:0; border-radius:3px; padding:9px 16px; cursor:pointer; }
+  button.second { background:var(--cap); color:var(--ink); box-shadow:inset 0 0 0 1.5px var(--slot); }
+  button:disabled { opacity:.45; cursor:default; }
+  :focus-visible { outline:2.5px solid var(--blue); outline-offset:2px; }
+  select { min-width:280px; font:15px/1.4 var(--mono); background:var(--field); color:var(--ink); border:1.5px solid var(--slot); border-radius:3px; padding:5px 8px; max-width:100%; }
+  label { display:block; font-size:14px; color:var(--soft); margin:10px 0 4px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:12px; }
+  #status { font-weight:600; }
+  .ok { color:var(--good); } .error { color:var(--bad); }
+  .small { font-size:13px; color:var(--soft); } .small.ok, #status.ok { color:var(--good); }
+  progress { appearance:none; -webkit-appearance:none; display:block; width:100%; height:12px; margin-top:12px; border:0; background:var(--disp); }
+  progress::-webkit-progress-bar { background:var(--disp); } progress::-webkit-progress-value { background:var(--seg); } progress::-moz-progress-bar { background:var(--seg); }
+  input[type=checkbox] { accent-color:var(--blue); width:16px; height:16px; vertical-align:-2px; margin-right:6px; }
+  #log { font:13px/1.45 var(--mono); background:var(--disp); color:var(--dtext); white-space:pre-wrap; max-height:140px; overflow:auto; margin-top:10px; } #log:not(:empty) { padding:8px 10px; }
+  .pick { color:var(--ink); font-size:15px; margin:5px 0; cursor:pointer; }
+  #restore, #wipe { background:var(--stop); color:#fff; box-shadow:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1 class="alone">N<span>434</span> - backup</h1>
+  <p class="sub">Your stored sounds (U001-U128), SETUPs, rhythms, arpeggios, drum kits and settings from the FM-1 to a file on your computer, and back again. The file holds your own recordings too.</p>
+
+  <section class="alone">
+    <h2>1. Connect</h2>
+    <p>Connect the FM-1 with USB, switch N434 on and close other MIDI programs (such as MIDI-OX). Open this page in Chrome or Edge.</p>
+    <div class="row"><button id="connect">Connect</button></div>
+    <label for="out">To (MIDI output)</label><select id="out"></select>
+    <label for="in">From (MIDI input)</label><select id="in"></select>
+    <p id="status" class="small" role="status">Not connected yet.</p>
+  </section>
+
+  <section>
+    <h2>2. Make a backup</h2>
+    <p>Reads everything from the FM-1 and saves it as an <b>.n434bak</b> file. The FM-1 just goes on playing.</p>
+    <div class="row"><button id="make" disabled>Make a backup</button></div>
+  </section>
+
+  <section>
+    <h2>3. Restore</h2>
+    <p>Puts an earlier backup back. <b>Everything that is on the FM-1 now is replaced.</b> While it restores, the screen says RESTORE; after that the FM-1 restarts.</p>
+    <div class="row">
+      <input type="file" id="file" accept=".n434bak,application/json" hidden>
+      <button id="choose" class="second" disabled>Choose a file…</button>
+      <button id="restore" disabled>Restore</button>
+      <span id="fname" class="small"></span>
+    </div>
+  </section>
+
+  <section>
+    <h2>4. Erase</h2>
+    <p>Pick what goes. First a backup of everything is saved, as with Make a backup; then the page asks if you are sure. The built-in sounds and rhythms always stay. With Restore and the backup you get it all back.</p>
+    <div id="picks">
+      <label class="pick"><input type="checkbox" id="w_all"> <b>Everything</b>: N434 as new</label>
+      <label class="pick"><input type="checkbox" id="w_setups"> SETUPs, with their patterns and songs</label>
+      <label class="pick"><input type="checkbox" id="w_sounds"> USER sounds (U001-U128)</label>
+      <label class="pick"><input type="checkbox" id="w_beats"> Your own rhythms</label>
+      <label class="pick"><input type="checkbox" id="w_arps"> Your own arpeggios</label>
+      <label class="pick"><input type="checkbox" id="w_kits"> Drum kits K1 and K2</label>
+      <label class="pick"><input type="checkbox" id="w_list"> SET LIST</label>
+      <label class="pick"><input type="checkbox" id="w_settings"> Settings (also takes K1, K2 and the SET LIST along)</label>
+    </div>
+    <p id="wnote" class="small"></p>
+    <div class="row"><button id="wipe" class="second" disabled>Erase…</button></div>
+  </section>
+
+  <section>
+    <h2>Progress</h2>
+    <progress id="bar" aria-label="Progress" value="0" max="1"></progress>
+    <div id="log" role="log" tabindex="0" aria-label="Messages"></div>
+  </section>
+  <p class="small">Protocol of kit_backup.h from Dinghy/OberVave, with letters of our own "N4".</p>
+</main>
+
+<script>
+// PROTOCOL BEGIN - also used by the test (tests/n434/backup_page_test.js)
+const TAG = [0x7D, 0x4E, 0x34];            // 7D 'N' '4'
+const CHUNK = 256, SECTOR = 4096;
+
+function pack7(d) {
+  const o = [];
+  for (let i = 0; i < d.length; i += 7) {
+    const k = Math.min(7, d.length - i); let hi = 0;
+    for (let j = 0; j < k; j++) hi |= (d[i + j] >> 7) << j;
+    o.push(hi);
+    for (let j = 0; j < k; j++) o.push(d[i + j] & 0x7F);
+  }
+  return o;
+}
+function unpack7(p) {
+  const o = []; let i = 0;
+  while (i < p.length) {
+    const hi = p[i++], k = Math.min(7, p.length - i);
+    for (let j = 0; j < k; j++) o.push(p[i + j] | ((hi >> j) & 1) << 7);
+    i += k;
+  }
+  return Uint8Array.from(o);
+}
+const addr3 = a => [a & 0x7F, (a >> 7) & 0x7F, (a >> 14) & 0x7F];
+const rdAddr = (p, i) => p[i] | p[i + 1] << 7 | p[i + 2] << 14;
+
+// link: { send(bytes), wait(ms) -> Promise<bytes|null> } ; every question gets one answer with the same cmd
+async function ask(link, cmd, body, expectAt, timeout, tries = 10) {
+  const msg = [0xF0, ...TAG, cmd, ...body, 0xF7];
+  for (let t = 0; t < tries; t++) {
+    link.send(msg);
+    const end = Date.now() + timeout;
+    for (;;) {
+      const left = end - Date.now();
+      if (left <= 0) break;
+      const r = await link.wait(left);
+      if (!r) break;
+      if (r[0] !== 0xF0 || r[1] !== TAG[0] || r[2] !== TAG[1] || r[3] !== TAG[2] || r[4] !== cmd) continue;
+      if (expectAt !== undefined && rdAddr(r, 5) !== expectAt) continue;   // (a late answer to an earlier try)
+      return r;
+    }
+  }
+  throw new Error('no answer from the FM-1 (cmd ' + cmd + ')');
+}
+
+async function hello(link) {
+  const r = await ask(link, 0, [], undefined, 1500);
+  const regions = []; let i = 8;
+  for (let k = 0; k < r[7]; k++, i += 4) regions.push({ at: rdAddr(r, i), sectors: r[i + 3] });
+  let name = ''; while (r[i] && r[i] !== 0xF7) name += String.fromCharCode(r[i++]);
+  if (r[5] !== 1) throw new Error('This page is older than the N434 on the FM-1. Use the page that came with that version.');
+  return { protocol: r[5], board: r[6], regions, name };
+}
+
+async function readAll(link, info, progress) {
+  const total = info.regions.reduce((s, g) => s + g.sectors * SECTOR / CHUNK, 0); let done = 0;
+  const out = [];
+  for (const g of info.regions) {
+    const data = new Uint8Array(g.sectors * SECTOR);
+    for (let off = 0; off < data.length; off += CHUNK) {
+      const at = g.at + off;
+      const r = await ask(link, 1, [...addr3(at), CHUNK & 0x7F, CHUNK >> 7], at, 800);
+      if (r[8] !== 0) throw new Error('reading failed at ' + at.toString(16) + ' (code ' + r[8] + ')');
+      const d = unpack7(r.slice(9, r.length - 1));
+      if (d.length !== CHUNK) throw new Error('incomplete block at ' + at.toString(16));
+      data.set(d, off);
+      progress(++done / total);
+    }
+    out.push({ at: g.at, sectors: g.sectors, data });
+  }
+  return out;
+}
+
+async function writeAll(link, regions, progress) {
+  let total = 0, done = 0;
+  for (const g of regions) total += g.sectors * (1 + SECTOR / CHUNK);
+  for (const g of regions) {
+    for (let s = 0; s < g.sectors; s++) {
+      const base = g.at + s * SECTOR;
+      let r = await ask(link, 2, addr3(base), base, 4000);
+      if (r[8] !== 0) throw new Error('erasing failed at ' + base.toString(16) + ' (code ' + r[8] + ')');
+      progress(++done / total);
+      for (let off = 0; off < SECTOR; off += CHUNK) {
+        const chunk = g.data.subarray(s * SECTOR + off, s * SECTOR + off + CHUNK);
+        if (chunk.every(b => b === 0xFF)) { progress(++done / total); continue; }   // (erased is FF already)
+        const at = base + off;
+        r = await ask(link, 3, [...addr3(at), ...pack7(chunk)], at, 1500);
+        if (r[8] !== 0) throw new Error('writing failed at ' + at.toString(16) + ' (code ' + r[8] + ')');
+        progress(++done / total);
+      }
+    }
+  }
+  await ask(link, 4, [], undefined, 1500);
+}
+
+// Erasing. Where N434 keeps what on the FM-1 (store.h, setup_store.h, app_data.inc), as [address, sectors]. SETUPs: first those of before
+// v1.5, else N434 would bring them over again. K1, K2 and the SET LIST are in the record of the settings. That is in SETTINGS up to v1.7.0;
+// from v1.7.1 on in one of the RING sectors, where the SETUPs of before v1.5 were.
+const MAGIC = 0x3433344E, PLACE = { setups: [[0xA7000, 12], [0xB3000, 40]], sounds: [[0xF4000, 8]], beats: [[0x97000, 4], [0xDD000, 3]], arps: [[0x9B000, 4]] };
+const SPARE = [0xDB000, 2], SPARE2 = [0xA7000, 2], SPARE_MAGIC = (MAGIC ^ 0x50555445) >>> 0, SETTINGS = 0xFC000, RING = [0x9F000, 8], KITS = 36, KIT_SIZE = 322, KIT_TYPE = 0, LIST = 1024;
+const RING_MAGIC = (MAGIC ^ 0x53544553) >>> 0;
+const KINDS = ['setups', 'sounds', 'beats', 'arps', 'kits', 'list', 'settings'];
+function crc32(d) { let c = -1; for (const b of d) { c ^= b; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xEDB88320 : c >>> 1; } return ~c >>> 0; }
+const word = (d, i) => new DataView(d.buffer, d.byteOffset).getUint32(i * 4, true);
+const sum = (d, ring, end) => crc32(ring ? Uint8Array.from([...d.subarray(4, 12), ...d.subarray(16, end)]) : d.subarray(12, end));
+// A record of settings in this sector: where they begin, how long, and what its checksum covers; null: none, or not whole.
+function record(d) {
+  const ring = word(d, 0) === RING_MAGIC, n = word(d, 1), end = (ring ? 16 : 12) + n;
+  if ((!ring && word(d, 0) !== MAGIC) || end > SECTOR || sum(d, ring, end) !== word(d, ring ? 3 : 2)) return null;
+  return { ring, at: ring ? 20 : 12, end, seq: word(d, 2), base: ring ? word(d, 4) : 0 };
+}
+// The sector with the settings that N434 uses now (as settings_read does it), and the same without K1 and K2 (a kit that doesn't exist:
+// N434 starts with its own) and / or without the SET LIST. null: there are none.
+function without(regions, kits, list) {
+  const sector = at => { const g = regions.find(q => at >= q.at && at < q.at + q.sectors * SECTOR); return g ? g.data.slice(at - g.at, at - g.at + SECTOR) : new Uint8Array(SECTOR).fill(0xFF); };
+  const old = { at: SETTINGS, d: sector(SETTINGS) }; old.r = record(old.d);
+  let use = null;
+  for (let s = 0; s < RING[1]; s++) { const at = RING[0] + s * SECTOR, d = sector(at), r = record(d); if (r && r.ring && (!use || ((r.seq - use.r.seq) | 0) > 0)) use = { at, d, r }; }
+  if (!use || (old.r && use.r.base !== word(old.d, 2))) use = old;
+  if (!use.r || use.r.end - use.r.at < KITS + 2 * KIT_SIZE) return null;
+  const { d, r } = use;
+  if (kits) for (const k of [0, 1]) d[r.at + KITS + k * KIT_SIZE + KIT_TYPE] = 0xFF;
+  if (list && r.end - r.at > LIST) d.fill(0, r.at + LIST, r.end);
+  new DataView(d.buffer).setUint32(r.ring ? 12 : 8, sum(d, r.ring, r.end), true);
+  return { at: use.at, sectors: 1, data: d };
+}
+// What to write, for writeAll. pick: some of KINDS; regions: what was read just now. With all of them every region becomes empty (FF),
+// as before N434 stored anything. The spare place always goes along, and first: N434 would put back from it what is missing.
+function erasePlan(info, regions, pick) {
+  if (versionOf(info.name) > versionOf(PAGE)) throw new Error('the FM-1 has ' + info.name + ', which is newer than this page. Erase with the page of that version');
+  const empty = n => new Uint8Array(n * SECTOR).fill(0xFF), has = k => pick.includes(k);
+  if (KINDS.every(has)) return info.regions.map(g => ({ at: g.at, sectors: g.sectors, data: empty(g.sectors) }));
+  if (info.board !== 0) throw new Error('on this device only everything at once');
+  const out = [], inside = at => info.regions.some(g => at >= g.at && at < g.at + g.sectors * SECTOR);
+  const add = (at, n) => { for (let s = 0; s < n; s++) if (inside(at + s * SECTOR)) out.push({ at: at + s * SECTOR, sectors: 1, data: empty(1) }); };
+  const first = at => { const g = regions.find(q => at >= q.at && at < q.at + q.sectors * SECTOR); return g ? word(g.data.subarray(at - g.at, at - g.at + 4), 0) : 0; };
+  add(...SPARE);                                       // (first of all: at its next start N434 puts back what it finds there)
+  if (first(SPARE2[0]) === SPARE_MAGIC) add(...SPARE2);
+  for (const k of KINDS) if (has(k)) for (const p of PLACE[k] || []) add(...p);
+  for (let s = 0; s < RING[1]; s++) {                  // (slots 2 and 3: SETUPs of before v1.5 or settings)
+    const at = RING[0] + s * SECTOR;
+    if (has(first(at) === RING_MAGIC ? 'settings' : 'setups')) add(at, 1);
+  }
+  if (has('settings')) add(SETTINGS, 1);
+  else if (has('kits') || has('list')) { const d = without(regions, has('kits'), has('list')); if (d) out.push(d); }
+  return out;
+}
+
+function b64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+function unb64(s) { const t = atob(s), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; }
+function toFile(info, regions) {
+  return JSON.stringify({ format: 'n434-backup', version: 1, app: info.name, made: new Date().toISOString(),
+    regions: regions.map(g => ({ at: g.at, sectors: g.sectors, data: b64(g.data) })) });
+}
+// Of which version something is: 'N434 1.8.0' -> 1008, 'N434 1.10.2' -> 1010. The last number doesn't count: such a version never stores anything
+// in another way. A version that this page can't read counts as 0.
+function versionOf(name) { const m = /^N434 (\d+)\.(\d+)/.exec(name || ''); return m ? +m[1] * 1000 + +m[2] : 0; }
+const PAGE = 'N434 1.10.1';                             // (the version of this page; tools/n434/page/make.py checks it)
+function fromFile(text, info) {
+  const j = JSON.parse(text);
+  if (j.format !== 'n434-backup' || !Array.isArray(j.regions)) throw new Error('not an N434 backup');
+  if (!/^N434 /.test(j.app || '')) throw new Error('this backup is from ' + j.app);
+  if (j.version > 1) throw new Error('this backup was made with a newer version of this page: use the page of ' + j.app);
+  if (info && versionOf(j.app) > versionOf(info.name)) throw new Error('this backup is from ' + j.app + ' and the FM-1 has ' + info.name + ': install the newer version first. Nothing was changed');
+  let regions = j.regions.map(g => ({ at: g.at, sectors: g.sectors, data: unb64(g.data) }));
+  for (const g of regions) if (g.data.length !== g.sectors * SECTOR || g.at % SECTOR) throw new Error('damaged file');
+  if (info) regions = fit(regions, info);
+  return { app: j.app, made: j.made, regions };
+}
+// The file laid over the regions of this FM-1, sector by sector (v1.5 has more of them than v1.0 - v1.4). What an older file doesn't
+// have is written empty: else SETUPs of now would stay between those of the backup. N434 brings the old SETUPs over as it starts.
+// A file that has something in a place this version doesn't know comes from a newer version: refused, before anything is erased.
+function fit(from, info) {
+  const sect = new Map();
+  for (const g of from) for (let s = 0; s < g.sectors; s++) sect.set(g.at + s * SECTOR, g.data.subarray(s * SECTOR, (s + 1) * SECTOR));
+  const out = info.regions.map(r => {
+    const data = new Uint8Array(r.sectors * SECTOR).fill(0xFF);
+    for (let s = 0; s < r.sectors; s++) { const d = sect.get(r.at + s * SECTOR); if (d) { data.set(d, s * SECTOR); sect.delete(r.at + s * SECTOR); } }
+    return { at: r.at, sectors: r.sectors, data };
+  });
+  for (const d of sect.values()) if (!d.every(b => b === 0xFF)) throw new Error('this backup is from a newer version of N434: install that first');
+  return out;
+}
+// PROTOCOL END
+
+if (typeof document !== 'undefined') {
+  const $ = id => document.getElementById(id);
+  let midi = null, info = null, busy = false, loaded = null;
+  const inbox = []; let waiter = null;
+  const log = t => { $('log').textContent += t + '\n'; $('log').scrollTop = 1e9; };
+  const setStatus = (t, cls) => { $('status').textContent = t; $('status').className = cls || 'small'; };
+  const bar = f => { $('bar').value = f; };
+  const link = {
+    send: b => { inbox.length = 0; const o = midi.outputs.get($('out').value); if (!o) throw new Error('The FM-1 is gone. Connect it again.'); o.send(b); },   // (what another tab asked for doesn't count)
+    wait: ms => new Promise(res => {
+      if (inbox.length) return res(inbox.shift());
+      const t = setTimeout(() => { waiter = null; res(null); }, ms);
+      waiter = m => { clearTimeout(t); waiter = null; res(m); };
+    }),
+  };
+  function onMsg(e) {
+    const d = Array.from(e.data);
+    if (d[0] !== 0xF0) return;
+    if (waiter) waiter(d); else { inbox.push(d); if (inbox.length > 64) inbox.shift(); }
+  }
+  function fill() {
+    const pick = (sel, ports) => {
+      const keep = sel.value; sel.innerHTML = '';
+      for (const p of ports.values()) {
+        const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel.appendChild(o);
+        if (p.id === keep || (!keep && /fm-?1|m-?vave|dinghy|n434/i.test(p.name))) sel.value = p.id;
+      }
+    };
+    pick($('out'), midi.outputs); pick($('in'), midi.inputs);
+    for (const p of midi.inputs.values()) p.onmidimessage = p.id === $('in').value ? onMsg : null;
+  }
+  function enable() {
+    $('make').disabled = $('choose').disabled = busy || !info;
+    $('wipe').disabled = busy || !info || !picked().length;
+    $('restore').disabled = busy || !info || !loaded;
+    $('connect').disabled = busy;
+  }
+  async function connect() {
+    try {
+      if (!navigator.requestMIDIAccess) throw new Error('this browser has no Web MIDI: use Chrome or Edge');
+      if (!midi) { midi = await navigator.requestMIDIAccess({ sysex: true }); midi.onstatechange = fill; }
+      fill(); await Promise.all([midi.inputs.get($('in').value), midi.outputs.get($('out').value)].map(p => p && p.open && p.open().catch(() => {})));   // (the browser opens a port by itself too, but maybe after the first answer)
+      inbox.length = 0;
+      setStatus('Connecting…');
+      loaded = null; $('fname').textContent = '';     // (a file was checked for the FM-1 of then)
+      info = await hello(link); $('connect').fw = info.name;
+      const kb = info.regions.reduce((s, g) => s + g.sectors * 4, 0);
+      setStatus('Connected: ' + info.name + ' (' + kb + ' KB of data)', 'ok');
+      log('HELLO: ' + info.name + ', ' + info.regions.length + ' regions');
+    } catch (e) { info = null; setStatus(e.message.includes('no answer') ? 'No answer. Is N434 on, and are the right ports chosen?' : e.message, 'error'); }
+    enable();
+  }
+  $('connect').onclick = connect;
+  $('out').onchange = $('in').onchange = () => { fill(); info = null; enable(); setStatus('Port changed: connect again.'); };
+  async function backup(name) {                      // read all of it and save it as a file
+    bar(0); log('Making a backup…');
+    const t0 = Date.now();
+    const regions = await readAll(link, info, bar);
+    const blob = new Blob([toFile(info, regions)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name + new Date().toISOString().slice(0, 10) + '.n434bak';
+    a.click();
+    log('Done in ' + Math.round((Date.now() - t0) / 1000) + ' s: ' + a.download + ' is in your Downloads folder.');
+    return { name: a.download, regions };
+  }
+  $('make').onclick = async () => {
+    busy = true; enable();
+    try { await backup('n434-backup-'); } catch (e) { log('ERROR: ' + e.message); }
+    busy = false; enable();
+  };
+  const box = k => $('w_' + k);
+  const NAMES = { setups: 'SETUPs with their patterns and songs', sounds: 'USER sounds', beats: 'your own rhythms', arps: 'your own arpeggios', kits: 'drum kits K1 and K2', list: 'the SET LIST', settings: 'settings' };
+  function picked() { return KINDS.filter(k => box(k).checked); }
+  function notes(pick) {                             // what else you notice of it, in what stays
+    const has = k => pick.includes(k), o = [];
+    if (pick.length === KINDS.length) return o;
+    if (has('setups') && !has('list')) o.push('The SET LIST stays, but LIVE skips the numbers that are empty then.');
+    if (!has('setups')) {
+      if (has('sounds')) o.push('A SETUP keeps its sounds, also those that came from a USER place. Only a sound lock on a step that points to a USER sound plays a plain start sound then.');
+      if (has('beats')) o.push('A SETUP or song that uses one of your own rhythms (U01-U88) has no drums there then. A built-in number that you had changed plays the built-in rhythm again.');
+      if (has('arps')) o.push('A SETUP that uses one of your own arpeggios plays the built-in one with that number then.');
+      if (has('kits')) o.push('SETUPs keep their own drum kit.');
+    }
+    return o;
+  }
+  function picks(k) {
+    if (k === 'all') for (const q of KINDS) box(q).checked = box('all').checked;
+    if (box('settings').checked) box('kits').checked = box('list').checked = true;   // (one sector: they can't stay without it)
+    box('kits').disabled = box('list').disabled = box('settings').checked;
+    box('all').checked = picked().length === KINDS.length;
+    $('wnote').textContent = notes(picked()).join(' ');
+    enable();
+  }
+  for (const k of ['all', ...KINDS]) box(k).onchange = () => picks(k);
+  $('wipe').onclick = async () => {
+    const pick = picked(), all = pick.length === KINDS.length;
+    busy = true; enable();
+    let began = false;
+    try {
+      const b = await backup('n434-before-erase-'), plan = erasePlan(info, b.regions, pick);
+      if (!confirm('Erase from the FM-1: ' + (all ? 'ALL of your own work and the settings' : pick.map(k => NAMES[k]).join(', ')) + '?\n\n' + notes(pick).map(x => x + '\n\n').join('')
+          + 'First look in your Downloads folder: ' + b.name + ' must be there. It is the only way back.\n\nOK = erase. Do not unplug the USB cable until the FM-1 has restarted.')) log('Nothing was erased.');
+      else {
+        began = true; bar(0); log('Erasing…');
+        await writeAll(link, plan, bar);
+        log('Done. The FM-1 restarts' + (all ? ' as new' : '') + '. Connect again if you want to do more.');
+        info = null; setStatus('The FM-1 restarts.');
+      }
+    } catch (e) { log('ERROR: ' + e.message + (began ? '\nNot everything is erased yet. Switch the FM-1 off and on, connect and erase again, or restore the backup.' : '\nNothing was erased.')); }
+    busy = false; enable();
+  };
+  $('choose').onclick = () => $('file').click();
+  $('file').onchange = async () => {
+    const f = $('file').files[0]; if (!f) return;
+    try { loaded = fromFile(await f.text(), info); $('fname').textContent = f.name + ' (' + (loaded.made || '').slice(0, 10) + ')'; log('Chosen: ' + f.name + ', from ' + loaded.app); }
+    catch (e) { loaded = null; $('fname').textContent = ''; log('ERROR: ' + e.message); }
+    enable();
+  };
+  $('restore').onclick = async () => {
+    if (!confirm('Replace everything on the FM-1 with this backup?\n\nDo not unplug the USB cable until the FM-1 has restarted.')) return;
+    busy = true; enable(); bar(0); log('Restoring…');
+    try {
+      const t0 = Date.now();
+      await writeAll(link, loaded.regions, bar);
+      log('Done in ' + Math.round((Date.now() - t0) / 1000) + ' s. The FM-1 restarts; connect again after that if you want to do more.');
+      info = null; setStatus('The FM-1 restarts.');
+    } catch (e) { log('ERROR: ' + e.message + '\nTry to restore again; the FM-1 waits (RESTORE) until it works. If it really does not, switch the FM-1 off and on: what was not restored yet is empty then.'); }
+    busy = false; enable();
+  };
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+# SETUPs: MUTE (SEL held), SEND, TRACKS (FX TRACK), storing and loading a SETUP, EMPTY, cancel
+100 btn 8
+3000 btn 12
+3100 btndown 3
+3450 keys 0x04
+3550 keys 0
+3600 shot
+3650 btnup 3
+3800 enc 0 1
+3900 enc 2 5
+3950 enc 4 -2
+4000 shot
+4100 enc 0 1
+4200 enc 2 -1
+4300 shot
+4400 btn 9
+4600 shot
+4700 enc 6 2
+4800 shot
+4900 btn 9
+5200 shot
+7000 enc 6 5
+7100 enc 2 1
+7200 enc 0 -1
+7300 enc 2 9
+7400 enc 0 1
+7600 shot
+7700 enc 4 -1
+7800 enc 5 1
+7900 shot
+8100 enc 5 -1
+8800 enc 4 1
+8900 enc 5 1
+9100 shot
+9200 keys 0x91
+9600 enc 0 -1
+9700 enc 5 1
+9800 keys 0
+9900 shot
+10000 btn 9
+10100 enc 6 1
+10200 shot
+10300 btn 8
+10500 shot
+11500 end

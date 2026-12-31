@@ -1,0 +1,23 @@
+# MIX as the fourth page of HOME: volume, the keys just play, SEL held = MUTE, SAVE = SETUP, on DRUMS too
+4000 btn 8
+4100 enc 0 -1
+4300 shot
+4400 enc 2 -5
+4500 keys 0x5
+4900 shot
+5000 keys 0
+5200 btndown 3
+5600 keys 0x1
+5700 keys 0
+5800 shot
+5900 btnup 3
+6100 shot
+6200 btn 9
+6400 shot
+6500 btn 8
+6700 shot
+6800 btn 3
+7000 shot
+7100 enc 0 1
+7300 shot
+7400 end

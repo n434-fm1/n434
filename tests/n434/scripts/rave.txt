@@ -1,0 +1,23 @@
+5000 enc 6 1
+5150 enc 6 1
+5300 enc 6 1
+5450 enc 6 1
+5600 enc 6 1
+5750 enc 6 1
+5900 enc 6 1
+6050 enc 6 1
+6200 enc 6 1
+6350 enc 6 1
+6500 enc 6 1
+6650 enc 6 1
+6800 enc 6 1
+6950 enc 6 1
+7100 enc 6 1
+8100 shot
+8200 keys 0x0091
+9200 keys 0
+9300 enc 6 11
+9500 shot
+9600 btn 2
+9800 shot
+10100 end

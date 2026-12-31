@@ -1,0 +1,50 @@
+# RECORD ROLL: from ROLL with SEQ to RECORD, play in, stop, look, copy a bar, store a SETUP, clear and load it back
+4000 btn 8
+4050 btn 10
+4100 btn 11
+4200 btn 11
+4700 shot
+5000 btn 13
+6000 shot
+7650 keys 0x80
+7850 keys 0x800
+8050 keys 0
+8250 keys 0x4000
+8700 keys 0
+8800 shot
+9500 btn 13
+9700 shot
+9900 btn 11
+10000 btn 11
+10100 btn 11
+10200 btn 11
+10400 shot
+10500 enc 0 1
+10700 shot
+10800 enc 5 1
+11000 shot
+11800 enc 0 -1
+12000 shot
+12200 btn 9
+12400 shot
+12500 btn 9
+12800 shot
+15000 enc 0 1
+15100 enc 4 1
+15200 btn 9
+15400 shot
+15500 btn 8
+15600 enc 0 1
+15700 enc 0 1
+15900 enc 5 1
+16200 shot
+16400 btn 11
+17000 shot
+17200 btn 13
+18000 shot
+18500 btn 13
+18700 btn 11
+18900 enc 2 -1
+19000 enc 2 -1
+19200 shot
+19300 end

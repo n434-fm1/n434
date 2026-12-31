@@ -1,0 +1,25 @@
+# SWAP with an empty U number leaves the built-in rhythm alone; a U number in a song; PADS skips the empty ones
+5000 btndown 3
+5720 keys 0x100
+5780 keys 0
+5850 btnup 3
+6000 btn 11
+6200 keys 0x4
+6260 keys 0
+6500 btn 9
+6700 enc 3 1
+6900 shot
+7000 btn 9
+7400 shot
+7500 btn 8
+7650 enc 6 -3
+7800 shot
+7900 enc 6 -1
+8000 shot
+8100 btndown 11
+8800 btnup 11
+9000 enc 3 1
+9300 shot
+9500 btn 12
+12000 shot
+12100 end

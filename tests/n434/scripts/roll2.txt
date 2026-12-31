@@ -1,0 +1,40 @@
+# ROLL on BASS and LEAD, SEL goes on to DRUMS (GRID) and back, off, empty, ARP added, playing along from HOME
+4000 btn 11
+4500 keys 0x1
+4600 keys 0
+4700 keys 0x4000
+4800 keys 0
+4900 btn 3
+5100 shot
+5300 btn 3
+5500 shot
+5600 keys 0x81
+5700 keys 0
+5800 enc 3 1
+5900 keys 0x44000
+6000 keys 0
+6200 shot
+6300 btn 12
+7000 btn 3
+7200 btn 3
+7400 shot
+7600 btn 10
+8600 shot
+9000 btn 8
+9200 shot
+9300 keys 0x10
+9800 keys 0
+10000 btn 11
+10400 enc 0 1
+10600 enc 3 -1
+10800 shot
+11500 enc 3 1
+12200 enc 4 1
+12250 btn 9
+12300 shot
+12800 btndown 3
+13300 shot
+13400 btnup 3
+13600 btn 12
+14500 shot
+15000 end

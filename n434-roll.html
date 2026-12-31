@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>N434 - piano roll</title>
+<style>
+  /* COMMON base.css */
+  /* the colours of the screen of the FM-1 (app_draw.inc) */
+  :root { color-scheme:light; --panel:#ece9e0; --bar:#dad6ca; --line:#cec9bc; --blue:#2654a4; --red:#c4161c; --ink:#24262e; --slot:#46464c; --tick:#a09c92; --dim:#7c4414; --sel:#eed4ac; --cap:#f2eace;
+    --field:#fbfaf5; --soft:#4c4a48; --good:#1c6630; --bad:#a81016; --lamp:#cebeb8; --mark:#2654a4; --stop:#c4161c; --disp:#141010; --seg:#ff2c1c; --segoff:#2a1210; --dtext:#f0ece2; --ddim:#c4bcb2; --mono:ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", Menlo, monospace; }
+  html { overflow-y:scroll; scrollbar-color:var(--slot) var(--bar); }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bar); color:var(--ink); font:15px/1.45 system-ui, "Segoe UI", sans-serif; }
+  main { max-width:1280px; margin:0 auto; padding:16px 18px 90px; }
+  h1 { font:700 28px/1 var(--mono); font-style:italic; margin:0 0 6px; letter-spacing:.02em; } h1 span { color:var(--red); }
+  h2 { font:italic 700 16px/1.3 var(--mono); text-transform:uppercase; margin:0; color:var(--red); }
+  p { margin:0; }
+  button { font:600 14px/1.4 var(--mono); background:var(--blue); color:#fff; border:0; border-radius:3px; padding:8px 13px; cursor:pointer; }
+  button.second { background:var(--cap); color:var(--ink); box-shadow:inset 0 0 0 1.5px var(--slot); }
+  button:disabled, select:disabled, input:disabled { cursor:default; } button:disabled { opacity:.45; }
+  select { font:14px/1.4 var(--mono); background:var(--field); color:var(--ink); border:1.5px solid var(--slot); border-radius:3px; padding:4px 6px; max-width:100%; } select:disabled { color:var(--dim); border-color:var(--tick); background:none; opacity:1; }
+  :focus-visible { outline:2.5px solid var(--blue); outline-offset:2px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  header { justify-content:space-between; margin-bottom:10px; }
+  .small { font-size:13px; color:var(--soft); } .ok { color:var(--good); font-weight:600; } .error { color:var(--bad); font-weight:600; }
+  /* COMMON END */
+  #top { display:flex; gap:8px; flex-wrap:wrap; align-items:center; background:var(--disp); color:var(--dtext); padding:10px 14px; border-radius:4px; border-bottom:4px solid var(--blue); margin:10px 0 12px; }
+  #top :focus-visible { outline-color:var(--dtext); } #tracks { display:flex; gap:4px; } #tracks button { background:var(--segoff); color:var(--ddim); } #tracks button[aria-pressed=true] { background:var(--seg); color:#140606; font-weight:700; }
+  #top label { font-size:14px; } #count { color:var(--ddim); font-size:14px; margin-right:auto; } #play { background:var(--stop); min-width:74px; }
+  #tools { gap:8px; margin-bottom:10px; } #tools button { padding:6px 11px; } #tools label { font-size:14px; } #vel { width:130px; vertical-align:middle; } #velv { display:inline-block; width:30px; font:600 14px/1 var(--mono); text-align:right; }
+  input[type=range] { accent-color:var(--blue); } input[type=checkbox] { accent-color:var(--blue); width:16px; height:16px; vertical-align:-3px; }
+  #box { overflow:auto; height:min(62vh, 580px); min-height:200px; background:var(--field); border:1.5px solid var(--slot); border-radius:3px; position:relative; }
+  #in_ { display:grid; grid-template-columns:46px 1fr; min-width:100%; width:max-content; }
+  #ruler { position:sticky; top:0; z-index:3; grid-column:1 / 3; display:grid; grid-template-columns:46px 1fr; height:22px; background:var(--panel); border-bottom:1.5px solid var(--slot); } #marks { position:relative; } #marks span { position:absolute; top:2px; padding-left:4px; font:600 12px/18px var(--mono); }
+  #keys { position:sticky; left:0; z-index:2; background:var(--panel); border-right:1.5px solid var(--slot); } #keys div { height:17px; font:11px/17px var(--mono); padding-left:7px; border-bottom:1px solid var(--line); } #keys .k { background:var(--bar); } #keys .c0 { font-weight:700; }
+  #grid { position:relative; cursor:crosshair; outline-offset:-3px !important; user-select:none; } #grid.off { cursor:default; }
+  .r { position:absolute; left:0; right:0; height:17px; border-bottom:1px solid var(--line); } .r.k { background:color-mix(in srgb, var(--ink) 8%, transparent); } .r.c0 { border-bottom-color:var(--tick); }
+  .v { position:absolute; top:0; bottom:0; width:1px; background:var(--line); } .v.q { background:var(--tick); } .v.b { width:2px; background:var(--slot); }
+  .n { position:absolute; height:15px; border-radius:2px; background:var(--blue); box-shadow:inset 0 0 0 1px var(--ink); cursor:grab; } .n::after { content:""; position:absolute; right:0; top:0; bottom:0; width:7px; max-width:40%; cursor:ew-resize; border-right:3px solid var(--cap); } .n.s { background:var(--stop); }
+  #keep { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:10px 0; }
+  .n.tie::before { content:""; position:absolute; left:0; top:4px; bottom:4px; width:6px; background:var(--cap); } #tie[aria-pressed=true] { background:var(--seg); color:#140606; box-shadow:none; }
+  .n.c { background:linear-gradient(to top, var(--blue) var(--c), color-mix(in srgb, var(--blue) 25%, var(--field)) var(--c)); } .n.c.s { background:linear-gradient(to top, var(--stop) var(--c), color-mix(in srgb, var(--stop) 25%, var(--field)) var(--c)); }
+  .i { width:22px; height:22px; padding:0 !important; border-radius:50%; background:none; border:1.5px solid var(--blue); color:var(--blue); font:italic 700 13px/1 Georgia, serif; } .i:hover, .i[aria-expanded=true] { background:var(--blue); color:#fff; }
+  .info { background:var(--field); border-left:4px solid var(--blue); padding:10px 12px; margin:0 0 10px; font-size:14px; } .info p + p { margin-top:8px; }
+  #cur { position:absolute; height:17px; box-shadow:inset 0 0 0 2px var(--red); pointer-events:none; display:none; } #grid:focus #cur { display:block; }
+  #now { position:absolute; top:0; bottom:0; background:var(--red); opacity:.22; pointer-events:none; } #frame { position:absolute; border:1.5px dashed var(--red); pointer-events:none; }
+  details { background:var(--panel); border-radius:4px; padding:10px 16px; margin-top:12px; font-size:14px; } summary { cursor:pointer; font-weight:600; } details p { margin-top:8px; }
+  .hide { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+</style>
+</head>
+<body>
+<main>
+  <header class="row alone">
+    <div><h1>N<span>434</span> - piano roll</h1><p class="small">The patterns of BASS, CHORDS and LEAD on a big screen.</p></div>
+    <div class="row">
+      <select id="out" aria-label="MIDI output, to the FM-1"></select><select id="in" aria-label="MIDI input, from the FM-1"></select>
+      <button id="connect">Connect</button>
+    </div>
+  </header>
+  <div class="alone"><p id="status" class="small" role="status">Connect the FM-1 with USB, switch N434 on and click Connect (Chrome or Edge). Close other MIDI programs first.</p></div>
+  <div id="top">
+    <div id="tracks" role="group" aria-label="Track"></div>
+    <label for="pat">Pattern</label><select id="pat" disabled></select>
+    <label for="bars">Bars</label><select id="bars" disabled><option>1</option><option>2</option><option>4</option></select>
+    <label><input type="checkbox" id="on" disabled> Plays</label>
+    <span id="count">Not read yet</span>
+    <button id="play" disabled>Play</button>
+  </div>
+  <div class="row" id="tools">
+    <button id="undo" class="second" disabled>Undo</button><button id="redo" class="second" disabled>Redo</button>
+    <label>Length <select id="len"><option value="1">1/16</option><option value="2">1/8</option><option value="3">3/16</option><option value="4">1/4</option><option value="6">3/8</option><option value="8">1/2</option><option value="12">3/4</option><option value="16">1 bar</option><option value="32">2 bars</option><option value="64">4 bars</option><option value="0" disabled hidden>own</option></select></label>
+    <label>Velocity <input type="range" id="vel" min="1" max="127" value="100"> <output id="velv">100</output></label>
+    <label for="chance">Chance</label><select id="chance"></select><button id="i" class="i" type="button" aria-label="What is Chance?" aria-expanded="false">i</button>
+    <button id="tie" class="second" type="button" aria-pressed="false" disabled title="A note on the first step rings on from the pattern before, instead of being struck again (T)">Tie</button>
+    <button id="all" class="second" disabled>Select all</button><button id="copy" class="second" disabled>Copy</button><button id="paste" class="second" disabled>Paste</button><button id="del" class="second" disabled>Delete</button>
+  </div>
+  <div id="why" class="info" hidden>
+    <p><b>Chance</b> is how often a note plays. 100% is every time round, 30% is about three times in ten. The FM-1 throws the dice again each time, for each note by itself. So one short pattern keeps changing and hardly ever repeats. This is called generative music, and a lot of ambient is made that way: you choose which notes may come, chance chooses when.</p>
+    <p><b>For ambient:</b> keep one or two long, low notes at 100%; they are the ground. Put more notes above it than you need, all from one scale, at 20 to 60%. Take a slow sound with a long release and a lot of reverb. For a beat it works the other way round: leave the notes that carry it at 100% and give only the small ones in between a chance.</p>
+    <p><b>Try it:</b> choose CHORDS or LEAD with a soft pad, put the example here, click Play and let it go round a few times. Undo brings your own notes back.</p>
+    <p><button id="example" class="second" type="button" disabled>Put the example in this pattern</button></p>
+    <p>On the grid a note is filled as high as its chance. On the FM-1: hold a step on ROLL and turn PRESETS. On GRID it is the same for a step of the drums or the arpeggio.</p>
+  </div>
+  <div id="box"><div id="in_"><div id="ruler" aria-hidden="true"><span></span><div id="marks"></div></div><div id="keys" aria-hidden="true"></div>
+    <div id="grid" tabindex="0" role="application" aria-label="Piano roll. Arrows: move. Space: add or take out a note. N and P: next and previous note. More keys: under How it works."><div id="rows"></div><div id="lines"></div><div id="notes"></div><div id="now" hidden></div><div id="cur"></div><div id="frame" hidden></div></div></div></div>
+  <div id="keep" role="group" aria-label="Save on the FM-1"><label for="to">Save everything in</label><select id="to" disabled></select><button id="save" disabled>Save</button> <span class="small">Sounds, all patterns, song and mix, as with SAVE on the FM-1.</span></div>
+  <details><summary>How it works</summary>
+    <p>Each change goes to the FM-1 at once, also while the music runs. To keep your work, choose a SETUP under the grid and click Save, or hold SAVE on the FM-1. Until then it is gone when you load another SETUP. The sound stops for a moment while the FM-1 stores. In LIVE and while recording you can look, but not change anything.</p>
+    <p><b>Mouse:</b> click an empty place for a note, and drag to make it longer. Drag a note to move it, or its right end for the length. Right click takes it out. Hold Shift and drag to choose more notes; Length, Velocity, Chance, Copy and Delete are for the chosen ones.</p>
+    <p><b>Keyboard,</b> in the grid: arrows move the cursor, Space adds or takes out a note, N and P go to the next and previous note, Page Up and Page Down go an octave. Alt with the arrows moves the note, Shift with left and right changes its length, + and - its velocity, comma and full stop its chance, T its tie. Ctrl+A chooses all, Escape none. Ctrl+C, Ctrl+V, Ctrl+Z and Ctrl+Y do what they always do. Paste goes to the bar where the cursor is.</p>
+    <p><b>Ring on over the end:</b> a note stops where its pattern ends. To let it go on, draw it up to the end, put the same pitch on the first step of the pattern that follows, and click Tie. The FM-1 then does not strike that note again but goes on with the one that sounds. In a pattern that repeats, the last note can run on into its own first step. If nothing sounds there, the note starts as usual. On the FM-1: hold step 1 on ROLL and turn PRESETS past 100%.</p>
+    <p>A pattern holds 64 notes. On the same pitch notes never overlap: a new one shortens the one before it. The drums have a page of their own: Drum grid.</p>
+  </details>
+</main>
+<div id="spoken" class="hide" aria-live="polite"></div>
+<script>
+// PROTOCOL BEGIN - also used by the test (tests/n434/lists_page_test.js)
+// COMMON ask.js
+const TAG = [0x7D, 0x4E, 0x34];            // 7D 'N' '4'
+const OK = 0, OTHER_TRACK = 1, LOCKED = 3;
+const two = v => [v & 127, v >> 7 & 127], rd2 = (r, i) => r[i] | r[i + 1] << 7;
+const text = (r, i) => { let s = ''; while (r[i]) s += String.fromCharCode(r[i++]); return [s, i + 1]; };
+
+// link: { send(bytes), wait(ms) -> Promise<bytes|null> } ; every question gets one answer with the same cmd, and the next one waits for it
+async function ask(link, cmd, body = [], good = () => true, timeout = 500, tries = 6) {
+  for (let t = 0; t < tries; t++) {
+    link.send([0xF0, ...TAG, cmd, ...body, 0xF7]);
+    const end = Date.now() + timeout;
+    for (let left; (left = end - Date.now()) > 0;) {
+      const r = await link.wait(left);
+      if (!r) { if (globalThis.TRIPS) TRIPS(cmd); break; }
+      if (r[0] === 0xF0 && TAG.every((b, i) => r[1 + i] === b) && r[4] === cmd && good(r)) { if (globalThis.TRIPS) TRIPS(cmd, r, Date.now() + timeout - end); return r; }   // (else a late answer to an earlier try)
+    }
+  }
+  throw new Error('No answer from the FM-1.');
+}
+// the name and version of the firmware (as n434-backup.html asks it); '' when it does not say
+async function getVersion(link) {
+  try { const r = await ask(link, 0, [], undefined, 500, 3); let i = 8 + 4 * r[7], s = ''; while (r[i] && r[i] !== 0xF7) s += String.fromCharCode(r[i++]); return s; } catch (e) { return ''; }
+}
+// COMMON END
+// a note is [start 0..63, pitch, length 1..64, velocity 1..127, miss: CHANCE as in ODDS; TIE only on the first step]; a pattern { bars, on, notes }
+const MAX = 64, STEPS = 64, TIE = 10, ODDS = [100, 90, 80, 70, 60, 50, 40, 30, 20, 10, 100, 75, 67, 33, 25];   // (as n434_roll.c: which place it has never changes)
+const CHANCES = ODDS.map((o, m) => m).filter(m => m !== TIE).sort((a, b) => ODDS[b] - ODDS[a]);
+// COMMON music.js
+const get4 = (r, i) => rd2(r, i) + rd2(r, i + 2) * 16384, put4 = v => [...two(v), ...two(v >>> 14)];
+const flags = f => ({ live: !!(f & 2), rec: !!(f & 4), saving: !!(f & 16), run: !!(f & 32) });
+// the SETUPs: rc, the one you are working on (1..20, 0 = none), which there are, which a newer version made. n: write number n (0..19); without it, only ask
+async function setups(link, n = 127) {
+  const r = await ask(link, 0x22, [n], undefined, n === 127 ? 500 : 2500, n === 127 ? 6 : 2), bits = i => Array.from({ length: 20 }, (_, k) => !!(r[i + (k / 7 | 0)] >> k % 7 & 1));
+  return { rc: r[5], cur: r[6], used: bits(7), newer: bits(10) };
+}
+// COMMON END
+// as roll_hash in app_roll.inc: the same notes give the same number, in whatever order
+function sumOf(p) {
+  let h = p.notes.length ? p.bars * 8 + (p.on ? 1 : 0) : 0;
+  for (const [s, n, l, v, m] of p.notes) { const x = Math.imul(s | n << 8 | l << 16 | v << 24, 2654435761) + m * 40503 | 0; h = h + ((x ^ x >>> 15) >>> 0) >>> 0; }
+  return h % 2 ** 28;
+}
+// as n434_roll_put: a note in the pattern; the neighbours on that pitch make room. A new list, or null when it is full
+function putNote(notes, [s, n, l, v, m = 0]) {
+  const o = notes.filter(q => q[0] !== s || q[1] !== n).map(q => q[1] === n && q[0] < s && q[0] + q[2] > s ? [q[0], n, s - q[0], q[3], q[4]] : q);
+  if (o.length >= MAX) return null;
+  let len = Math.max(1, Math.min(l, STEPS - s));
+  for (const q of o) if (q[1] === n && q[0] > s) len = Math.min(len, q[0] - s);
+  return [...o, [s, n, len, Math.max(1, Math.min(127, v)), s && m === TIE ? 0 : m]];
+}
+async function getPatterns(link, k, tries) {
+  const r = await ask(link, 0x1B, [k], r => r[6] === k, 500, tries);
+  if (r[5] !== 1) throw new Error('This page does not fit the version of N434 on the FM-1.');
+  return { ...flags(r[7]), syn: r[8], pat: r[9], list: Array.from({ length: 16 }, (_, i) => ({ n: r[10 + i * 6], bars: r[11 + i * 6], sum: get4(r, 12 + i * 6) })) };
+}
+async function getPattern(link, k, p) {
+  for (let t = 0; t < 5; t++) {                       // (again when it changed while the FM-1 answered: then the sum is not right)
+    const r = await ask(link, 0x1C, [k, p], r => r[5] === k && r[6] === p && r.length === 15 + 4 * r[13] + (r[13] + 1 >> 1));
+    const q = { bars: r[7], on: !!r[8], sum: get4(r, 9), notes: Array.from({ length: r[13] }, (_, i) => { const a = 14 + 4 * i; const c = r[14 + 4 * r[13] + (i >> 1)]; return [r[a] & 63, r[a + 1], r[a + 2] + 1, r[a + 3], (i % 2 ? c >> 3 : c & 7) | r[a] >> 6 << 3]; }) };
+    if (sumOf(q) === q.sum) return q;
+  }
+  throw new Error('This page does not fit the version of N434 on the FM-1.');
+}
+const putPattern = async (link, k, p, sum, q) => (await ask(link, 0x1D, [k, p, ...put4(sum), q.bars, q.on ? 1 : 0, q.notes.length, ...q.notes.flatMap(([s, n, l, v, m]) => [s | m >> 3 << 6, n, l - 1, v]), ...q.notes.flatMap((x, i) => i % 2 ? [] : [x[4] & 7 | ((q.notes[i + 1] || [0, 0, 0, 0, 0])[4] & 7) << 3])], r => r[5] !== OK || get4(r, 6) === sumOf(q)))[5];   // (not the answer to the one before)
+const hearNote = async (link, k, n, v) => (await ask(link, 0x1E, [k, n, v], undefined, 500, 2))[5];
+async function getPlace(link, k) { const r = await ask(link, 0x1F, [k], r => r[5] === k); return { ...flags(r[6]), play: r[7] === 127 ? -1 : r[7], step: r[8], pat: r[9] }; }
+const setRun = async (link, on) => (await ask(link, 0x20, [on ? 1 : 0]))[5];
+const choose = async (link, k, p) => (await ask(link, 0x21, [k, p]))[5];
+// COMMON clock.js
+// where the music is, in between the answers of the FM-1: they come some 14 times a second, and later while you draw. seen: what it answered (len: the
+// steps of that pattern), at time t in ms; at: the step to show at time t, -1 = nothing plays. It learns the tempo from the answers and never steps back
+// for a small difference; a jump, or no answer for a while, and it does as it is told
+function makeClock() {
+  let play = -1, len = 16, step = 0, last = 0, n = 0, ms = 0, marks = [], ref = null, shown = 0;
+  return {
+    seen(pl, s, l, t) {
+      if (pl < 0) { play = -1; ref = null; ms = 0; marks = []; return; }
+      if (pl !== play || l !== len || !ref || t - last > 1500 || (ms && t - last > ms * l * .7)) { play = pl; len = l; step = s; n = shown = s; marks = [[t, n]]; ref = [t, n]; last = t; return; }
+      const d = (s - step + l) % l; step = s; n += d;
+      if (d) { marks.push([(last + t) / 2, n]); while (t - marks[0][0] > 4000) marks.shift(); const a = marks[0], b = marks.at(-1); if (b[1] - a[1] >= 4) ms = (b[0] - a[0]) / (b[1] - a[1]); }
+      last = t;
+      if (!ms) { ref = [t, n]; return; }
+      const e = ref[1] + (t - ref[0]) / ms, off = e < n ? n - e : e >= n + 1 ? n + 1 - e : 0;   // (the FM-1 is somewhere in step n)
+      if (Math.abs(off) > 2) { ref = [t, n]; shown = n; } else ref = [t, e + off * .4];
+    },
+    at(t) {
+      if (play < 0 || !ref) return -1;
+      if (ms) shown = Math.max(shown, Math.floor(ref[1] + Math.min(t - ref[0], 1500) / ms)); else shown = Math.max(shown, n);
+      return shown % len;
+    },
+  };
+}
+// COMMON END
+// PROTOCOL END
+
+if (typeof document !== 'undefined') {
+  // COMMON link.js
+  const $ = id => document.getElementById(id), el = (t, a = {}, ...kids) => { const e = Object.assign(document.createElement(t), a); e.append(...kids); return e; };
+  let midi = null, waiter = null, chain = Promise.resolve(), jobs = 0;   // one thing at a time goes to the FM-1
+  const inbox = [];
+  const say = (t, cls) => { if ($('status').textContent !== t) $('status').textContent = t; $('status').className = cls || 'small'; };   // (a screen reader reads it at every change)
+  const speak = t => { $('spoken').textContent = ''; setTimeout(() => { $('spoken').textContent = t; }, 60); };
+  const link = {
+    send: b => { inbox.length = 0; const o = midi.outputs.get($('out').value); if (!o) throw new Error('The FM-1 is gone. Connect it again.'); o.send(b); },
+    wait: ms => new Promise(res => {
+      if (inbox.length) return res(inbox.shift());
+      const t = setTimeout(() => { waiter = null; res(null); }, ms);
+      waiter = m => { clearTimeout(t); waiter = null; res(m); };
+    }),
+  };
+  function onMsg(e) { const d = Array.from(e.data); if (d[0] !== 0xF0) return; if (d[2] !== 0x4E) { if (link.rows) link.rows(d); return; } if (waiter) waiter(d); else inbox.push(d); }
+  function fill() {
+    for (const [sel, ports] of [[$('out'), midi.outputs], [$('in'), midi.inputs]]) {
+      const keep = sel.value; sel.replaceChildren();
+      for (const p of ports.values()) { sel.append(el('option', { value: p.id, textContent: p.name })); if (p.id === keep || (!keep && /fm-?1|m-?vave|dinghy|n434/i.test(p.name))) sel.value = p.id; }
+    }
+    for (const p of midi.inputs.values()) p.onmidimessage = p.id === $('in').value ? onMsg : null;
+  }
+  async function open() {
+    try {
+      if (!navigator.requestMIDIAccess) throw new Error(globalThis.isSecureContext === false ? 'The browser gives no MIDI to a page that is opened this way (' + location.protocol + '). Open it in another way, or on a computer.' : 'This browser has no Web MIDI: use Chrome or Edge.');
+      if (!midi) { midi = await navigator.requestMIDIAccess({ sysex: true }); midi.onstatechange = fill; }
+      fill(); say('Connecting…'); await Promise.all([midi.inputs.get($('in').value), midi.outputs.get($('out').value)].map(p => p && p.open && p.open().catch(() => {})));   // (the browser opens a port by itself too, but maybe after the first answer)
+      return true;
+    } catch (e) { say(e.message, 'error'); return false; }
+  }
+  // COMMON END
+  const TRACKS = ['BASS', 'CHORDS', 'LEAD'], ROW = 17, name = n => ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'][n % 12] + (Math.floor(n / 12) - 1), black = n => [1, 3, 6, 8, 10].includes(n % 12);
+  let st = null, trk = 2, pat = 0, p = { bars: 1, on: true, notes: [] }, held = p, sum = 0;   // p: as on the page; held: as the FM-1 has it, and its sum. Both are never changed, only replaced
+  let sel = new Set(), cs = 0, cn = 60, lo = 24, hi = 108, timer = 0, place = null, polls = 0, sending = false, moving = false, clip = [], drag = null, first = true, newLen = 1, newVel = 100, newMiss = 0, turning = false;
+  const past = new Map(), key = q => q[0] + ',' + q[1], steps = () => p.bars * 16, hist = () => { const k = trk * 16 + pat; if (!past.has(k)) past.set(k, { undo: [], redo: [] }); return past.get(k); };
+  const job = f => { $('connect').dataset.busy = ++jobs; return chain = chain.then(f).then(() => {}, e => fail(e)).then(() => { $('connect').dataset.busy = --jobs || ''; }); };   // (busy: n434.html waits for it before another tab talks)
+  function fail(e) {
+    drag = null;
+    if (/^No answer|gone/.test(e.message)) { st = place = null; clearTimeout(timer); say(e.message + ' Is N434 on (v1.8 or newer), are the right ports chosen, and is no other MIDI program open?', 'error'); }
+    else say(e.message, 'error');
+    draw();
+  }
+  const can = () => !!st && !moving && !st.live && !st.rec && !st.saving;
+  const tell = () => { if (st && Date.now() >= quiet) say(st.live ? 'Connected. The FM-1 is in LIVE: you can look, but not change anything.' : st.rec ? 'Connected. The FM-1 is recording: you see what comes in.' : st.saving ? 'Connected. The FM-1 asks where to store: finish that first.' : 'Connected. Each change goes to the FM-1 at once. To keep it, click Save under the grid, or hold SAVE there.', 'ok'); };
+  const chosen = () => { const s = p.notes.filter(q => sel.has(key(q))); if (s.length) return s; const u = under(); return u ? [u] : []; };
+  const under = (s = cs, n = cn) => p.notes.find(q => q[1] === n && q[0] <= s && s < q[0] + q[2]);
+  const odds = q => q[4] === TIE ? ', tied to what plays before' : q[4] ? ', chance ' + ODDS[q[4]] + '%' : '';
+  const spoken = q => name(q[1]) + ', bar ' + ((q[0] >> 4) + 1) + ' step ' + (q[0] % 16 + 1) + ', length ' + q[2] + ', velocity ' + q[3] + odds(q);
+
+  // ---- drawing
+  for (const [i, t] of TRACKS.entries()) $('tracks').append(el('button', { type: 'button', textContent: t, onclick: () => { if (i !== trk) job(() => go(() => { trk = i; })); } }));
+  for (let i = 0; i < 16; i++) $('pat').append(el('option', { value: i, textContent: String.fromCharCode(65 + i) }));
+  let shape = '', seen = false;
+  function board() {                                 // rows and lines, only when they change
+    const far = p.notes.map(q => q[1]); lo = Math.min(24, ...far); hi = Math.max(108, ...far);
+    const now = lo + ' ' + hi + ' ' + p.bars; if (now === shape) return; shape = now;
+    const row = n => (black(n) ? 'k' : '') + (n % 12 ? '' : ' c0'), all = Array.from({ length: hi - lo + 1 }, (_, i) => hi - i), pc = s => s * 100 / steps() + '%';
+    $('keys').replaceChildren(...all.map(n => el('div', { className: row(n), textContent: name(n) })));
+    $('rows').replaceChildren(...all.map((n, i) => { const d = el('div', { className: 'r ' + row(n) }); d.style.top = i * ROW + 'px'; return d; }));
+    $('lines').replaceChildren(...Array.from({ length: steps() }, (_, s) => { const d = el('div', { className: 'v' + (s % 16 ? s % 4 ? '' : ' q' : ' b') }); d.style.left = pc(s); return d; }));
+    $('marks').replaceChildren(...Array.from({ length: p.bars * (p.bars < 4 ? 4 : 1) }, (_, i) => { const every = p.bars < 4 ? 4 : 16, d = el('span', { textContent: every === 16 ? i + 1 : (i >> 2) + 1 + '.' + (i % 4 + 1) }); d.style.left = pc(i * every); return d; }));
+    $('grid').style.height = all.length * ROW + 'px'; $('grid').style.minWidth = steps() * 14 + 'px';
+  }
+  const put = (d, s, n, l) => { d.style.left = s * 100 / steps() + '%'; d.style.width = l * 100 / steps() + '%'; d.style.top = (hi - n) * ROW + 'px'; };
+  function draw() {
+    board();
+    const on = !!st, ok = can(), see = p.notes.filter(q => q[0] < steps()), pick = p.notes.filter(q => sel.has(key(q)));
+    [...$('tracks').children].forEach((b, i) => { b.setAttribute('aria-pressed', i === trk); b.disabled = !on; });
+    if (st) st.list.forEach((x, i) => { const n = i === pat ? p.notes.length : x.n, t = String.fromCharCode(65 + i) + (n ? '  ' + n + (n === 1 ? ' note' : ' notes') : '  -'); if ($('pat').options[i].textContent !== t) $('pat').options[i].textContent = t; });
+    $('pat').value = pat; $('pat').disabled = !on; $('bars').value = p.bars; $('on').checked = p.on; for (const x of ['bars', 'on', 'play']) $(x).disabled = !ok;
+    $('count').textContent = !on ? 'Not read yet' : p.notes.length + ' of 64 notes' + (see.length < p.notes.length ? ', ' + (p.notes.length - see.length) + ' behind the last bar' : '');
+    $('play').textContent = st && st.run ? 'Stop' : 'Play';
+    const h = hist(), some = chosen().length > 0;
+    $('undo').disabled = !ok || !h.undo.length; $('redo').disabled = !ok || !h.redo.length; $('all').disabled = !on || !see.length; $('example').disabled = !ok; $('copy').disabled = !some; $('del').disabled = !ok || !some; $('to').disabled = $('save').disabled = !ok || !store; const f0 = chosen().filter(q => !q[0]); $('tie').disabled = !ok || !f0.length; $('tie').setAttribute('aria-pressed', f0.length > 0 && f0.every(q => q[4] === TIE)); $('paste').disabled = !ok || !clip.length;
+    const l = pick.length ? pick[0][2] : newLen, v = pick.length ? pick[0][3] : newVel; $('vel').value = v; $('velv').textContent = v;   // (for the chosen notes, or for the next one)
+    $('chance').value = !pick.length ? newMiss : pick.every(q => q[4] === pick[0][4]) ? pick[0][4] : -1;
+    $('len').value = [...$('len').options].some(o => +o.value === l) && pick.every(q => q[2] === l) ? l : 0;
+    while ($('notes').children.length > see.length) $('notes').lastChild.remove();
+    while ($('notes').children.length < see.length) $('notes').append(el('div'));
+    see.forEach((q, i) => { const d = $('notes').children[i]; put(d, q[0], q[1], Math.min(q[2], steps() - q[0])); d.className = 'n' + (sel.has(key(q)) ? ' s' : ''); d.style.opacity = .4 + q[3] / 127 * .6; const tie = q[4] === TIE, c = ODDS[q[4]]; d.classList.toggle('tie', tie); d.classList.toggle('c', c < 100); d.style.setProperty('--c', c + '%'); const t = spoken(q); if (d.title !== t) d.title = t; });
+    cs = Math.min(cs, steps() - 1); put($('cur'), cs, cn, 1); $('grid').className = ok ? '' : 'off';
+    head();
+  }
+  const clock = makeClock(); let frame = 0, drawn = '';
+  function head() {                                  // the step that plays; as long as something plays, at every frame of the screen
+    const s = place && st && st.run ? clock.at(performance.now()) : -1, here = s >= 0 && place.play === pat && s < steps(), now = here ? s + '/' + steps() : '';
+    if (now !== drawn) { drawn = now; $('now').hidden = !here; if (here) { $('now').style.left = s * 100 / steps() + '%'; $('now').style.width = 100 / steps() + '%'; } }
+    if (s >= 0 && !frame) frame = requestAnimationFrame(() => { frame = 0; if ($('box').offsetParent) head(); });
+  }
+  function show() {                                  // the cursor in view
+    const b = $('box'), y = (hi - cn) * ROW, w = $('grid').offsetWidth, x = cs * w / steps(), c = w / steps();
+    if (y < b.scrollTop) b.scrollTop = y; else if (y + ROW + 22 > b.scrollTop + b.clientHeight) b.scrollTop = y + ROW + 22 - b.clientHeight;
+    if (x < b.scrollLeft) b.scrollLeft = x; else if (x + c + 46 > b.scrollLeft + b.clientWidth) b.scrollLeft = x + c + 46 - b.clientWidth;
+  }
+  function middle() { const n = p.notes.map(q => q[1]); cn = n.length ? Math.round((Math.min(...n) + Math.max(...n)) / 2) : trk ? 60 : 36; cs = 0; draw(); $('box').scrollTop = (hi - cn) * ROW - $('box').clientHeight / 2; $('box').scrollLeft = 0; }
+
+  // ---- to and from the FM-1
+  async function read(keep) {                        // the chosen pattern of this track; keep: only when nothing was changed here in the meantime
+    const s = await getPatterns(link, trk); if (first) { first = false; if (s.syn !== trk) { trk = s.syn; return read(); } }
+    const other = s.pat !== pat, q = await getPattern(link, trk, s.pat);
+    if (keep && p !== held) return;                  // (that goes first, and the FM-1 says that its pattern is another one)
+    st = s; pat = s.pat; p = held = { bars: q.bars, on: q.on, notes: q.notes }; sum = q.sum;
+    if (other || !seen) { seen = true; sel.clear(); middle(); }
+    else { past.delete(trk * 16 + pat); sel = new Set([...sel].filter(k => p.notes.some(x => key(x) === k))); draw(); }
+    tell();
+  }
+  async function go(f) { moving = true; draw(); try { await settle(); await f(); seen = false; await read(); } finally { moving = false; draw(); } }   // to another track or pattern
+  async function settle() {                          // what still has to go
+    while (p !== held) {
+      const q = p, rc = await putPattern(link, trk, pat, sum, q);
+      if (rc === OK) { held = q; sum = sumOf(q); continue; }
+      drag = null; await read();
+      throw new Error(rc === OTHER_TRACK ? 'This pattern was changed on the FM-1 at the same time. You see what it has now; your last change is not in it.' : rc === LOCKED ? 'Not now: the FM-1 is in LIVE, records or stores something. Your last change is not in it.' : 'That did not work (code ' + rc + ').');
+    }
+  }
+  function send() { if (sending) return; sending = true; job(async () => { try { await settle(); } finally { sending = false; } }); }
+  function change(q, o = {}) {                       // o: say, hear, step (part of one long turn: one Undo)
+    if (!can()) return false;
+    const h = hist(); if (!o.step) { h.undo.push(p); if (h.undo.length > 100) h.undo.shift(); h.redo.length = 0; }
+    p = { ...p, ...q }; draw(); send(); if (o.say) speak(o.say); if (o.hear) hear(o.hear); return true;
+  }
+  let ear = null; function hear(q) { if (!can() || st.run) return; const busy = ear; ear = q; if (!busy) job(async () => { const [, n, , v] = ear; ear = null; await hearNote(link, trk, n, v); }); }   // (only the last one)
+  function poll() {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (!st) return;
+      if (document.hidden || !$('box').offsetParent || ((sending || drag) && !st.run)) return poll();
+      job(async () => {
+        const was = JSON.stringify(st);
+        if (st.run && (sending || drag || polls++ % 10)) {   // (also while you draw: the line that plays keeps moving)
+          const x = await getPlace(link, trk); place = x; clock.seen(x.play, x.step, x.play < 0 ? 16 : (x.play === pat ? p.bars : st.list[x.play].bars) * 16, performance.now()); for (const f of ['live', 'rec', 'saving', 'run']) st[f] = x[f]; if (x.pat !== pat && !sending && !drag) { await read(true); return; } head(); }
+        else {
+          const s = await getPatterns(link, trk); if (sending || drag) return;
+          if (store && !s.run && polls++ % 4 === 0) { await look(); if (sending || drag) return; }
+          st = s; if (!s.run) { place = null; clock.seen(-1); head(); }
+          if (s.pat !== pat || s.list[pat].sum !== sum) { await read(true); return; }
+        }
+        if (!drag && JSON.stringify(st) !== was) { draw(); tell(); }
+      }).then(() => { if (st) poll(); });
+    }, st && st.run ? 70 : 700);
+  }
+
+  // COMMON keep.js
+  // ---- everything into a SETUP, as SAVE on the FM-1
+  let store = null, sure = -1, quiet = 0;             // quiet: until then the line at the top stays as it is
+  function shelf() {                                 // the list, with the one you are working on (or the first empty one) chosen
+    const s = $('to'), keep = store.cur ? store.cur - 1 : Math.max(0, store.used.findIndex((x, i) => !x && !store.newer[i]));
+    s.replaceChildren(...store.used.map((x, i) => el('option', { value: i, disabled: store.newer[i], textContent: 'SETUP ' + (i + 1) + (store.newer[i] ? ' (newer version)' : i + 1 === store.cur ? ' (you are here)' : x ? ' (used)' : ' (empty)') })));
+    s.value = keep; ask2(-1);
+  }
+  async function look() { const x = await setups(link); if (JSON.stringify([x.cur, x.used, x.newer]) !== JSON.stringify([store.cur, store.used, store.newer])) { store = x; shelf(); } }
+  const ask2 = n => { sure = n; $('save').textContent = n < 0 ? 'Save' : 'Write over SETUP ' + (n + 1) + '?'; };
+  $('to').onchange = $('save').onblur = () => ask2(-1);
+  $('save').onclick = () => {
+    const n = +$('to').value, yes = sure === n; if (!can() || !store) return;
+    job(async () => {
+      await look();                                  // (another SETUP may have been loaded on the FM-1 since)
+      if (store.used[n] && n + 1 !== store.cur && !yes) { $('to').value = n; ask2(n); speak('SETUP ' + (n + 1) + ' is in use. Click again to write over it.'); return; }
+      await settle(); store = await setups(link, n); const rc = store.rc; shelf();
+      const t = rc === OK ? 'Saved in SETUP ' + (n + 1) + ' on the FM-1.' : rc === LOCKED ? 'Not saved: the FM-1 is in LIVE, records or stores something.' : rc === 5 ? 'Not saved: SETUP ' + (n + 1) + ' was made with a newer version of N434.' : rc === 2 ? 'Not saved: there are too many notes for one SETUP.' : 'Not saved: the FM-1 could not write it.';
+      say(t, rc === OK ? 'ok' : 'error'); speak(t); quiet = Date.now() + 4000; setTimeout(tell, 4100);
+    });
+  };
+  // COMMON END
+
+  // ---- changing notes
+  const withNotes = list => { let o = p.notes; for (const q of list) { o = o && putNote(o, q); } return o; };
+  const full = () => speak2('This pattern is full: 64 notes.');
+  const speak2 = t => { say(t, 'error'); speak(t); setTimeout(tell, 2500); };
+  function add(q) { const o = withNotes([q]); if (!o) { full(); return; } sel = new Set([key(q)]); const n = o.at(-1); change({ notes: o }, { say: spoken(n) + ', added', hear: n }); }
+  function del() { const k = new Set(chosen().map(key)); if (!k.size) return; sel.clear(); change({ notes: p.notes.filter(q => !k.has(key(q))) }, { say: k.size === 1 ? 'Note taken out.' : k.size + ' notes taken out.' }); }
+  // the chosen notes become other ones: first they all go, then they come back changed
+  function remake(from, list, f) { const k = new Set(list.map(key)); let o = from.filter(q => !k.has(key(q))); const n = list.map(f); for (const q of n) { o = o && putNote(o, q); } return o && [o, n]; }
+  function shift(ds, dn, o = {}) {
+    const l = chosen(); if (!l.length) return;
+    if (l.some(q => q[0] + ds < 0 || q[0] + ds >= steps() || q[1] + dn < lo || q[1] + dn > hi)) { speak('No room.'); return; }
+    const r = remake(p.notes, l, q => [q[0] + ds, q[1] + dn, q[2], q[3], q[4]]); sel = new Set(r[1].map(key)); cs = r[1][0][0]; cn = r[1][0][1];
+    change({ notes: r[0] }, { say: l.length > 1 ? l.length + ' notes moved' : spoken(r[1][0]), hear: dn && r[1][0], ...o }); show();
+  }
+  function setAll(f, o = {}) { const l = chosen(); if (!l.length || !can()) return; const r = remake(p.notes, l, f), n = r[0].find(q => key(q) === key(l[0])); change({ notes: r[0] }, { say: l.length > 1 ? l.length + ' notes changed' : spoken(n), ...o }); }
+  const longer = d => setAll(q => [q[0], q[1], Math.max(1, Math.min(steps() - q[0], q[2] + d)), q[3], q[4]]);
+  $('len').onchange = () => { const l = +$('len').value; if (sel.size) setAll(q => [q[0], q[1], l, q[3], q[4]]); newLen = l; };
+  const chance = m => { if (sel.size) setAll(q => [q[0], q[1], q[2], q[3], m]); newMiss = m; };
+  for (const m of CHANCES) $('chance').append(el('option', { value: m, textContent: ODDS[m] + '%' })); $('chance').append(el('option', { value: -1, textContent: 'mixed', disabled: true, hidden: true }), el('option', { value: TIE, textContent: 'tie', disabled: true, hidden: true }));
+  // TIE: a note on the first step goes on with that pitch when it still sounds, instead of being struck again
+  const tie = () => { const f = chosen().filter(q => !q[0]), on = f.some(q => q[4] !== TIE); if (f.length) setAll(q => q[0] ? q : [q[0], q[1], q[2], q[3], on ? TIE : 0]); };
+  $('tie').onclick = tie;
+  $('chance').onchange = () => chance(+$('chance').value);
+  $('i').onclick = () => { const o = $('why').hidden; $('why').hidden = !o; $('i').setAttribute('aria-expanded', o); };
+  // the example: a ground that is always there, and more notes above it than ever play at once
+  $('example').onclick = () => {
+    const d = trk ? 0 : -12, l = [[0, 45, 32, 80, 0], [32, 41, 32, 80, 0], [0, 52, 24, 66, 4], [8, 60, 16, 60, 5], [16, 55, 24, 64, 5], [24, 59, 16, 58, 6], [34, 62, 20, 62, 5], [40, 57, 16, 60, 5], [12, 64, 12, 54, 6], [20, 69, 8, 50, 7], [36, 71, 12, 50, 7], [44, 72, 8, 46, 8], [52, 76, 10, 44, 8], [56, 67, 8, 52, 6]];
+    sel.clear(); if (change({ bars: 4, on: true, notes: l.map(([s, n, ...r]) => [s, n + d, ...r]) }, { say: 'The example is in pattern ' + String.fromCharCode(65 + pat) + '. Undo brings your own notes back.' })) { middle(); $('undo').focus(); }
+  };
+  $('vel').oninput = () => { const v = +$('vel').value; $('velv').textContent = newVel = v; if (sel.size) { setAll(q => [q[0], q[1], q[2], v, q[4]], { step: turning, say: '' }); turning = true; } };
+  $('vel').onchange = () => { turning = false; };
+  function copy() { clip = chosen().map(q => q.slice()); if (!clip.length) return; const a = Math.min(...clip.map(q => q[0])), z = Math.max(...clip.map(q => q[0])), next = ((z >> 4) + 1) * 16; if (next < steps()) cs = next; clip = clip.map(q => [q[0] - (a >> 4) * 16, ...q.slice(1)]); draw(); speak(clip.length + (clip.length > 1 ? ' notes' : ' note') + ' copied. The cursor is in bar ' + ((cs >> 4) + 1) + '.'); }
+  function paste() {
+    const at = (cs >> 4) * 16, l = clip.filter(q => q[0] + at < steps()).map(q => [q[0] + at, ...q.slice(1)]); if (!l.length) return;
+    const o = withNotes(l); if (!o) { full(); return; }
+    sel = new Set(l.map(key)); const next = ((Math.max(...l.map(q => q[0])) >> 4) + 1) * 16; if (next < steps()) cs = next;
+    change({ notes: o }, { say: l.length + ' pasted in bar ' + ((at >> 4) + 1) });
+  }
+  function step(a, b, t) { const h = hist(); if (!can() || !h[a].length) return; h[b].push(p); p = h[a].pop(); sel.clear(); draw(); send(); speak(t); }
+  const undo = () => step('undo', 'redo', 'Undone.'), redo = () => step('redo', 'undo', 'Done again.'), all = () => { sel = new Set(p.notes.filter(q => q[0] < steps()).map(key)); draw(); speak(sel.size + ' notes chosen.'); };
+  const keep = b => { if (b.disabled) $('grid').focus(); };   // (a button that goes dark would lose the focus)
+  for (const [b, f] of [['undo', undo], ['redo', redo], ['all', all], ['copy', copy], ['paste', paste], ['del', del]]) $(b).onclick = () => { f(); keep($(b)); };
+  $('bars').onchange = () => change({ bars: +$('bars').value }); $('on').onchange = () => change({ on: $('on').checked });
+  $('pat').onchange = () => { const x = +$('pat').value; job(() => go(async () => { if (await choose(link, trk, x) !== OK) throw new Error('Another pattern can be chosen when no song runs, and not in LIVE or while recording.'); })); };
+  $('play').onclick = () => job(async () => { const rc = await setRun(link, !st.run); if (rc !== OK) throw new Error('Not now: the FM-1 is in LIVE or recording.'); st = await getPatterns(link, trk); if (!st.run) place = null; clock.seen(-1); polls = 1; draw(); tell(); }).then(poll);
+
+  // ---- keyboard
+  $('grid').onkeydown = e => {
+    const k = e.key, c = e.ctrlKey || e.metaKey, d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], PageUp: [0, 12], PageDown: [0, -12] }[k];
+    if (!st) return;
+    if (c) { const f = { a: all, c: copy, v: paste, z: e.shiftKey ? redo : undo, y: redo }[k.toLowerCase()]; if (!f) return; f(); }
+    else if (d && e.altKey) shift(...d);
+    else if (d && e.shiftKey && d[0]) longer(d[0]);
+    else if (d || k === 'Home' || k === 'End') {
+      if (d) { cs = Math.max(0, Math.min(steps() - 1, cs + d[0])); cn = Math.max(lo, Math.min(hi, cn + d[1])); } else cs = k === 'Home' ? 0 : steps() - 1;
+      sel.clear(); draw(); show(); const q = under(); speak(name(cn) + ', bar ' + ((cs >> 4) + 1) + ' step ' + (cs % 16 + 1) + (q ? q[0] === cs ? ', note, length ' + q[2] + ', velocity ' + q[3] + odds(q) : ', in a note' : ''));
+    }
+    else if (k === ' ' || k === 'Enter') { const q = under(); if (q) { sel.clear(); del(); } else add([cs, cn, newLen, newVel, newMiss]); }
+    else if (k === 'Delete' || k === 'Backspace') del();
+    else if (k === '+' || k === '=' || k === '-') { const x = k === '-' ? -5 : 5; setAll(q => [q[0], q[1], q[2], Math.max(1, Math.min(127, q[3] + x)), q[4]]); }
+    else if (k === ',' || k === '.') setAll(q => [q[0], q[1], q[2], q[3], CHANCES[Math.max(0, Math.min(CHANCES.length - 1, CHANCES.indexOf(q[4] === TIE ? 0 : q[4]) + (k === ',' ? 1 : -1)))]]);
+    else if (k === 't' || k === 'T') tie();
+    else if (k === 'Escape' && sel.size) { sel.clear(); draw(); }
+    else if (/^[np]$/i.test(k)) {
+      const o = p.notes.filter(q => q[0] < steps()).sort((a, b) => a[0] - b[0] || a[1] - b[1]), at = q => q[0] * 128 + q[1], me = cs * 128 + cn, q = k.toLowerCase() === 'n' ? o.find(q => at(q) > me) || o[0] : o.filter(q => at(q) < me).at(-1) || o.at(-1);
+      if (!q) { speak('No notes yet.'); return; }
+      [cs, cn] = q; sel = new Set([key(q)]); draw(); show(); speak(spoken(q)); hear(q);
+    }
+    else return;
+    e.preventDefault();
+  };
+
+  // ---- mouse
+  const where = e => { const r = $('grid').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * steps(); return { x, s: Math.max(0, Math.min(steps() - 1, Math.floor(x))), n: Math.max(lo, Math.min(hi, hi - Math.floor((e.clientY - r.top) / ROW))) }; };
+  $('grid').oncontextmenu = e => e.preventDefault();
+  $('grid').onpointerdown = e => {
+    if (!st || drag) return;
+    const w = where(e), q = under(w.s, w.n), edge = q && (q[0] + q[2] - w.x) * $('grid').offsetWidth / steps() < Math.min(8, $('grid').offsetWidth / steps() * .4); $('grid').focus({ preventScroll: true }); cs = w.s; cn = w.n;
+    if (e.button === 2) { if (q) { if (!sel.has(key(q))) sel = new Set([key(q)]); del(); } return; }
+    if (e.button) return;
+    if (e.shiftKey && q) { if (!sel.delete(key(q))) sel.add(key(q)); draw(); return; }
+    if (e.shiftKey) drag = { kind: 'frame', w, from: p.notes };
+    else if (!can()) { sel = q ? new Set([key(q)]) : new Set(); draw(); return; }
+    else if (q) { if (!sel.has(key(q))) sel = new Set([key(q)]); drag = { kind: edge ? 'end' : 'move', w, q, list: chosen(), from: p.notes, ds: 0, dn: 0 }; hear(q); }
+    else { const o = withNotes([[w.s, w.n, newLen, newVel, newMiss]]); if (!o) { full(); return; } drag = { kind: 'new', w, from: p.notes, now: o, q: o.at(-1) }; sel = new Set([key(drag.q)]); hear(drag.q); }
+    $('grid').setPointerCapture(e.pointerId); preview();
+  };
+  function preview() { if (drag && drag.now) { const was = p; p = { ...p, notes: drag.now }; draw(); p = was; } else draw(); }   // (it only goes to the FM-1 when you let go)
+  $('grid').onpointermove = e => {
+    if (!drag) return;
+    const w = where(e), d = drag;
+    if (d.kind === 'frame') {
+      const s0 = Math.min(d.w.s, w.s), s1 = Math.max(d.w.s, w.s), n0 = Math.min(d.w.n, w.n), n1 = Math.max(d.w.n, w.n);
+      put($('frame'), s0, n1, s1 - s0 + 1); $('frame').style.height = (n1 - n0 + 1) * ROW + 'px'; $('frame').hidden = false;
+      sel = new Set(p.notes.filter(q => q[1] >= n0 && q[1] <= n1 && q[0] <= s1 && q[0] + q[2] > s0 && q[0] < steps()).map(key)); draw(); return;
+    }
+    if (d.kind === 'new') { if (w.s === d.w.s && !d.long) return; d.long = true; d.now = withNotes([[d.w.s, d.w.n, Math.max(1, w.s - d.w.s + 1), newVel, newMiss]]); }
+    else if (d.kind === 'end') { const dl = w.s - (d.q[0] + d.q[2] - 1); if (dl === d.dl) return; d.dl = dl; d.now = remake(d.from, d.list, q => [q[0], q[1], Math.max(1, Math.min(steps() - q[0], q[2] + dl)), q[3], q[4]])[0]; }
+    else {
+      const S = d.list.map(q => q[0]), Q = d.list.map(q => q[1]), ds = Math.max(-Math.min(...S), Math.min(steps() - 1 - Math.max(...S), w.s - d.w.s)), dn = Math.max(lo - Math.min(...Q), Math.min(hi - Math.max(...Q), w.n - d.w.n));
+      if (ds === d.ds && dn === d.dn) return; const up = dn !== d.dn; d.ds = ds; d.dn = dn;
+      const r = remake(d.from, d.list, q => [q[0] + ds, q[1] + dn, q[2], q[3], q[4]]); d.now = r[0]; sel = new Set(r[1].map(key)); if (up) hear([0, d.q[1] + dn, 1, d.q[3]]);
+    }
+    preview();
+  };
+  const drop = ok => {
+    if (!drag) return; const d = drag; drag = null; $('frame').hidden = true;
+    if (d.kind === 'frame') { draw(); if (sel.size) speak(sel.size + ' notes chosen.'); return; }
+    if (ok && d.now && d.from === p.notes && JSON.stringify(d.now) !== JSON.stringify(d.from)) change({ notes: d.now }, { say: d.kind === 'new' ? spoken(d.now.at(-1)) + ', added' : '' }); else { sel = new Set((d.list || []).map(key)); draw(); }
+  };
+  $('grid').onpointerup = () => drop(true); $('grid').onpointercancel = () => drop(false);
+
+  $('connect').onclick = async () => {
+    if (!await open()) return;
+    job(async () => { st = place = null; past.clear(); p = held; seen = false; await getPatterns(link, trk, 3); $('connect').fw = await getVersion(link); store = await setups(link); shelf(); await read(); poll(); });
+  };
+  $('out').onchange = $('in').onchange = () => { fill(); st = place = null; clearTimeout(timer); draw(); say('Port changed: click Connect.'); };
+  draw(); $('box').scrollTop = (hi - 72) * ROW;
+}
+</script>
+</body>
+</html>

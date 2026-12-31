@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>N434 - sounds</title>
+<style>
+  /* the colours of the screen of the FM-1 (app_draw.inc) */
+  :root { color-scheme:light; --panel:#ece9e0; --bar:#dad6ca; --line:#cec9bc; --blue:#2654a4; --red:#c4161c; --ink:#24262e; --slot:#46464c; --tick:#a09c92; --dim:#7c4414; --sel:#eed4ac; --cap:#f2eace;
+    --field:#fbfaf5; --soft:#4c4a48; --good:#1c6630; --bad:#a81016; --lamp:#cebeb8; --mark:#2654a4; --stop:#c4161c; --disp:#141010; --seg:#ff2c1c; --segoff:#2a1210; --dtext:#f0ece2; --ddim:#c4bcb2; --mono:ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", Menlo, monospace; }
+  html { overflow-y:scroll; scrollbar-color:var(--slot) var(--bar); }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bar); color:var(--ink); font:15px/1.45 system-ui, "Segoe UI", sans-serif; }
+  main { max-width:1280px; margin:0 auto; padding:16px 18px 90px; }
+  h1 { font:700 28px/1 var(--mono); font-style:italic; margin:0 0 6px; letter-spacing:.02em; } h1 span { color:var(--red); }
+  h2 { font:italic 700 16px/1.3 var(--mono); text-transform:uppercase; margin:0; color:var(--red); }
+  p { margin:0; }
+  button { font:600 14px/1.4 var(--mono); background:var(--blue); color:#fff; border:0; border-radius:3px; padding:8px 13px; cursor:pointer; }
+  button.second { background:var(--cap); color:var(--ink); box-shadow:inset 0 0 0 1.5px var(--slot); }
+  button:disabled, select:disabled, input:disabled { cursor:default; } button:disabled { opacity:.45; }
+  select { font:14px/1.4 var(--mono); background:var(--field); color:var(--ink); border:1.5px solid var(--slot); border-radius:3px; padding:4px 6px; max-width:100%; } select:disabled { color:var(--dim); border-color:var(--tick); background:none; opacity:1; }
+  :focus-visible { outline:2.5px solid var(--blue); outline-offset:2px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  header { justify-content:space-between; margin-bottom:10px; }
+  .small { font-size:13px; color:var(--soft); } .ok { color:var(--good); font-weight:600; } .error { color:var(--bad); font-weight:600; }
+  #top { position:sticky; top:0; z-index:2; background:var(--disp); color:var(--dtext); padding:10px 14px; border-radius:4px; border-bottom:4px solid var(--blue); margin:10px 0 14px; }
+  #top .row { gap:8px; } #top button { padding:8px 11px; } #top :focus-visible { outline-color:var(--dtext); }
+  #tracks { display:flex; gap:4px; } #tracks button { background:var(--segoff); color:var(--ddim); } #tracks button[aria-pressed=true] { background:var(--seg); color:#140606; font-weight:700; }
+  #seg { width:auto; height:36px; margin:0 6px; background:none; flex:none; }
+  #name { font:700 17px/1.2 var(--mono); } #load { width:172px; } #cmp { min-width:154px; }
+  .push { margin-left:auto; }
+  #parts { display:flex; flex-wrap:wrap; gap:0 14px; align-items:flex-start; } #parts > div { flex:1 1 340px; min-width:0; }
+  section { background:var(--panel); border-radius:4px; padding:12px 16px 14px; margin:0 0 14px; }
+  .head { border-bottom:3px solid var(--blue); padding-bottom:6px; min-height:35px; }
+  section > .small { margin:6px 0 8px; }
+  .i { width:22px; height:22px; padding:0; border-radius:50%; background:none; border:1.5px solid var(--blue); color:var(--blue); font:italic 700 13px/1 Georgia, serif; margin-right:auto; } .i:hover, .i[aria-expanded=true] { background:var(--blue); color:#fff; }
+  .only { font-size:12px; color:var(--dim); border:1px dashed var(--dim); border-radius:9px; padding:1px 9px; margin:0 0 8px; width:fit-content; }
+  .info { background:var(--field); border-left:4px solid var(--blue); padding:10px 12px; margin:10px 0 8px; font-size:14px; } .info p + p { margin-top:8px; }
+  svg { display:block; width:100%; height:74px; background:var(--disp); border-radius:3px; margin:0 0 8px; }
+  svg path { fill:none; stroke:var(--seg); stroke-width:2; vector-effect:non-scaling-stroke; } svg path.was { stroke:var(--ddim); stroke-width:1.5; stroke-dasharray:4 4; }
+  .c { display:grid; grid-template-columns:104px 1fr 64px; gap:8px; align-items:center; min-height:30px; }
+  .c label { font-size:14px; } .c output { text-align:right; font:600 14px/1 var(--mono); }
+  .c select { grid-column:2 / 4; width:100%; margin:2px 0; } .c.off label, .c.off output { color:var(--dim); } .c.off input { opacity:.4; } .c.off select { color:var(--dim); border-color:var(--tick); }
+  .c.quick { padding-bottom:7px; margin-bottom:6px; border-bottom:1px solid var(--line); min-height:38px; } .c.quick label { font-weight:600; } .c.quick select:enabled { background:var(--sel); }
+  .c.top { display:flex; min-height:0; } .hide { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } .c.top.new label::after { content:", changed"; } .c.top.new::before { content:"\2022"; content:"\2022" / ""; color:var(--mark); font-size:1.35em; line-height:0; font-weight:700; }
+  .idle svg { opacity:.5; }
+  .c:not(.top).new label::after { content:" \2022"; content:" \2022" / ", changed"; color:var(--mark); font-size:1.35em; line-height:0; font-weight:700; }
+  /* a slider as on the screen: a dark slot with a cream cap */
+  input[type=range] { appearance:none; -webkit-appearance:none; width:100%; height:24px; margin:0; background:linear-gradient(var(--slot), var(--slot)) center / 100% 5px no-repeat; cursor:pointer; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:14px; height:22px; border:2px solid var(--ink); border-radius:0; background:linear-gradient(90deg, var(--cap) 4px, var(--ink) 4px 6px, var(--cap) 6px); }
+  input[type=range]::-moz-range-thumb { box-sizing:border-box; width:14px; height:22px; border:2px solid var(--ink); border-radius:0; background:linear-gradient(90deg, var(--cap) 4px, var(--ink) 4px 6px, var(--cap) 6px); }
+  /* a switch as the lights at the bottom of the screen */
+  .sw { padding:3px 9px; font-size:13px; background:var(--field); color:var(--dim); box-shadow:inset 0 0 0 1.5px var(--slot); } .sw::before { content:""; display:inline-block; width:10px; height:10px; margin-right:7px; background:var(--lamp); }
+  .sw[aria-pressed=true] { color:var(--ink); } .sw[aria-pressed=true]::before { background:#e01c22; }
+  #help { position:fixed; left:0; right:0; bottom:0; background:var(--disp); color:var(--dtext); font-size:14px; padding:11px 18px; min-height:46px; z-index:3; }
+  dialog { background:var(--panel); color:var(--ink); border:0; border-top:6px solid var(--blue); border-radius:4px; padding:20px; max-width:440px; } dialog::backdrop { background:#0009; }
+  dialog p { margin:8px 0; } .way { display:block; margin-top:14px; font-weight:600; } .way input { accent-color:var(--blue); margin:0 6px 0 0; } dialog select { width:100%; } dialog .row { margin-top:14px; }
+  @media (max-height:520px) { #top, #help { position:static; } }   /* (strongly enlarged: nothing stays in the way) */
+  #store, #yes, #a_save { background:var(--stop); }
+</style>
+</head>
+<body>
+<main>
+  <header class="row alone">
+    <div><h1>N<span>434</span> - sounds</h1><p class="small">Make sounds for your FM-1 on the computer. You hear every change at once: play on the FM-1 or let a pattern run.</p></div>
+    <div class="row">
+      <select id="out" aria-label="MIDI output, to the FM-1"></select><select id="in" aria-label="MIDI input, from the FM-1"></select>
+      <button id="connect">Connect</button>
+    </div>
+  </header>
+  <div class="alone"><p id="status" class="small" role="status">Connect the FM-1 with USB, switch N434 on and click Connect (Chrome or Edge). Close other MIDI programs first.</p></div>
+  <div id="top">
+    <div class="row">
+      <div id="tracks" role="group" aria-label="Track"></div>
+      <svg id="seg" viewBox="0 0 104 40" aria-hidden="true"></svg><span id="name">No sound yet</span>
+      <select id="load" aria-label="Pick another sound" disabled></select>
+      <span class="push"></span>
+      <button id="cmp" class="second" aria-pressed="false" disabled>Hear the start</button>
+      <button id="back" class="second" disabled>Back to start</button>
+      <button id="open" class="second" disabled>Open file…</button>
+      <button id="store" disabled>Save…</button>
+      <input type="file" id="pick" accept=".n434snd,application/json" hidden>
+    </div>
+  </div>
+  <div id="parts"></div>
+</main>
+<div id="help" class="small">New to this? The i of each block explains it. Point at a setting to read what it does. Blue dot: changed since the start. Red light: on. Double-click a name to put that one setting back. Keyboard: [ and ] go to another block, Delete puts a setting back, ? reads the tip out.</div>
+<div id="spoken" class="hide" aria-live="polite"></div>
+<dialog id="dlg" aria-labelledby="dt">
+  <h2 id="dt">Save this sound</h2>
+  <label class="way"><input type="radio" name="way" id="w_fm" checked> On the FM-1, in a USER place</label>
+  <div id="fm">
+    <select id="place" aria-label="USER place"></select>
+    <p id="over" class="error"></p>
+    <p class="small">As with SAVE on the FM-1: the music is silent for a moment. The built-in sounds 001-160 always stay as they are.</p>
+  </div>
+  <label class="way"><input type="radio" name="way" id="w_file"> As a file on this computer</label>
+  <p class="small">To keep, or to give to someone. Open file… brings it back.</p>
+  <div class="row"><button id="yes">Save</button><button id="no" class="second">Cancel</button></div>
+</dialog>
+<dialog id="ask" aria-labelledby="at">
+  <h2 id="at">Save your changes first?</h2>
+  <p id="aw"></p>
+  <div class="row"><button id="a_save">Save…</button><button id="a_go" class="second">Don't save</button><button id="a_no" class="second">Cancel</button></div>
+</dialog>
+<script>
+// DATA BEGIN - made by tools/n434/sounds/make.sh, don't change by hand
+const DATA = {"params":[["P_LEVEL",0,127,0,1],["P_PAN",0,127,64,1],["P_ANALOGFEEL",0,127,0,1],["P_SOLO",0,1,0,1,["SOLO","POLY"]],["P_UNISON",0,1,0,1,["OFF","ON"]],["P_LEGATO",0,2,0,1,["OFF","ON","RETRIGGER"]],["P_PORTA_SW",0,2,0,1,["OFF","LEGATO ONLY","FULLTIME"]],["P_PORTA_TYPE",0,1,0,1,["RATE","TIME"]],["P_PORTA_TIME",0,127,0,1],["P_TEMPO",200,2500,0,-10],["P_INSFX_SW",0,1,0,1,["OFF","ON"]],["P_REV_SW",0,1,0,1,["OFF","ON"]],["P_REV_SEND",0,127,0,1],["P_INS_SERIES",0,1,0,1,["SERIES","PARALLEL"]],["P_OSC_BAL",1,127,64,1],["P_OSC_SW",0,2,0,1,["OSC1","OSC2","DUAL"]],["P_OSC_MODE",0,2,0,1,["NORMAL","RING","SYNC"]],["P_BEND_RANGE",0,24,0,1],["P_MOD_LFOPIT",1,127,64,1],["P_MOD_LFOCUT",1,127,64,1],["P_MOD_LFOAMP",1,127,64,1],["P_MOD_CUT",1,127,64,1],["P_AFT_AMP",1,127,64,1],["P_AFT_CUT",1,127,64,1],["P_ARP_SW",0,1,0,1,["OFF","ON"]],["P_ARP_STYLE",0,63,0,1],["P_ARP_GRID",0,8,0,1,["04_","08_","08L","08H","08t","16_","16L","16H","16t"]],["P_ARP_MOTIF",0,9,0,1,["UP.L","UP.H","UP._","dn.L","dn.H","dn._","Ud.L","Ud.H","Ud._","rn.L"]],["P_ARP_DUR",0,11,0,1,["30%","40%","50%","60%","70%","80%","90%","100%","120%","FUL","Ft1","Ft2"]],["P_ARP_OCT",61,67,64,1],["P_CHORD_SW",0,1,0,1,["OFF","ON"]],["P_CHORD_FORM",0,63,0,1],["P_PENV_A",0,127,0,1],["P_PENV_D",0,127,0,1],["P_FLT_TYPE",0,4,0,1,["OFF","LPF","BPF","HPF","PEAK"]],["P_FLT_SLOPE",0,1,0,1,["-12dB","-24dB"]],["P_CUTOFF",0,127,0,1],["P_CUT_KF",44,84,64,10],["P_CUT_VEL",1,127,64,1],["P_RESO",0,127,0,1],["P_FENV_DEPTH",1,127,64,1],["P_FENV_AVEL",1,127,64,1],["P_FENV_A",0,127,0,1],["P_FENV_D",0,127,0,1],["P_FENV_S",0,127,0,1],["P_FENV_R",0,127,0,1],["P_AMP_VEL",1,127,64,1],["P_AENV_AVEL",1,127,64,1],["P_AENV_KF",54,74,64,10],["P_AENV_A",0,127,0,1],["P_AENV_D",0,127,0,1],["P_AENV_S",0,127,0,1],["P_AENV_R",0,127,0,1],["LFO1_SW",0,1,0,1,["OFF","ON"]],["LFO1_WAVE",0,6,0,1,["TRI","SIN","SAW-UP","SQR","TRP","S&H","RND"]],["LFO1_RATE",0,127,0,1],["LFO1_BPMSYNC",0,1,0,1,["OFF","ON"]],["LFO1_BEAT",0,6,0,1,["8","4","2","1","1/2","1/3","1/4"]],["LFO1_FADE",0,127,0,1],["LFO1_KEYSYNC",0,1,0,1,["OFF","ON"]],["LFO1_D_OSC1",1,127,64,1],["LFO1_D_OSC2",1,127,64,1],["LFO1_D_FILT",1,127,64,1],["LFO1_D_AMP",1,127,64,1],["LFO1_D_PAN",1,127,64,1],["LFO2_SW",0,1,0,1,["OFF","ON"]],["LFO2_WAVE",0,6,0,1,["TRI","SIN","SAW-UP","SQR","TRP","S&H","RND"]],["LFO2_RATE",0,127,0,1],["LFO2_BPMSYNC",0,1,0,1,["OFF","ON"]],["LFO2_BEAT",0,6,0,1,["8","4","2","1","1/2","1/3","1/4"]],["LFO2_FADE",0,127,0,1],["LFO2_KEYSYNC",0,1,0,1,["OFF","ON"]],["LFO2_D_OSC1",1,127,64,1],["LFO2_D_OSC2",1,127,64,1],["LFO2_D_FILT",1,127,64,1],["LFO2_D_AMP",1,127,64,1],["LFO2_D_PAN",1,127,64,1],["P_INS_TYPE",0,34,0,1,["EQ","FLt","iSo","AWh","od","dt1","dt2","CMP","LMt","PHr","rot","Ch6","Ctr","WCh","FLG","SFL","SF.S","rnG","LoF","Lon","SLi","SL.S","trM","tr.S","APn","AP.S","PS","FPS","dLy","dL.S","LdL","Ld.S","rdL","rEv","Grv"]],["P_INS_INT",32768,32895,32768,1],["P_INS_COLOR",32768,32895,32768,1],["P_INS_RATE",32768,32895,32768,1],["P_INS_LEVEL",32768,32895,32768,1],["P_REV_TYPE",0,9,0,1,["r.ro","r.SG","r.HA","dLy","dL.S","LdL","Ld.S","PdL","MdL","Cho"]],["P_REV_LEVEL",32768,32895,32768,1],["P_REV_TIME",32768,33768,32768,1],["P_REV_FBK",32768,32866,32768,1],["P_REV_LR",32768,32895,32768,1],["P_REV_HF",32768,32893,32768,1],["OSC1_OCTAVE",62,66,64,1],["OSC1_COARSE",40,88,64,1],["OSC1_FINE",14,114,64,1],["OSC1_PENVDEP",0,127,64,1],["OSC1_WAVE",0,6,0,1,["SAW","SQR","PLS","PWM","TRI","SPECT","NOISE"]],["OSC1_SAW",0,11,0,1],["OSC1_SQR",0,9,0,1],["OSC1_PLS",0,8,0,1],["OSC1_TRI",0,4,0,1],["OSC1_SPECT",0,19,0,1],["OSC1_NOISE",0,9,0,1],["OSC1_PWMDEP",0,127,0,1],["OSC1_SUB",0,2,0,1,["OFF","-OCT","SUBSONIC"]],["OSC2_OCTAVE",62,66,64,1],["OSC2_COARSE",40,88,64,1],["OSC2_FINE",14,114,64,1],["OSC2_PENVDEP",0,127,64,1],["OSC2_WAVE",0,6,0,1,["SAW","SQR","PLS","PWM","TRI","SPECT","NOISE"]],["OSC2_SAW",0,11,0,1],["OSC2_SQR",0,9,0,1],["OSC2_PLS",0,8,0,1],["OSC2_TRI",0,4,0,1],["OSC2_SPECT",0,19,0,1],["OSC2_NOISE",0,9,0,1],["OSC2_PWMDEP",0,127,0,1],["OSC2_SUB",0,2,0,1,["OFF","-OCT","SUBSONIC"]]],"ins":["STEREO EQ","FILTER","ISOLATOR","AUTO WAH","OVERDRIVE","DISTORTION 1","DISTORTION 2","COMPRESSOR","LIMITER","PHASER","ROTARY","CHORUS 6X","CHORUS TREM","WIDE CHORUS","FLANGER","STEP FLANGER","STEP FLG SYNC","RING MOD","LO-FI","LO-FI NOISE","SLICER","SLICER SYNC","TREMOLO","TREMOLO SYNC","AUTO PAN","AUTO PAN SYNC","PITCH SHIFT","FBK PITCH","DELAY","DELAY SYNC","LONG DELAY","LONG DLY SYNC","RESO DELAY","REVERB","GATED REVERB"],"rev":["ROOM","STAGE","HALL","DELAY","DELAY SYNC","LONG DELAY","LONG DLY SYNC","PAN DELAY","MOD DELAY","CHORUS"],"chords":["01 MAJOR","02 MINOR","03 SUS2","04 SUS4","05 DIM","06 AUG","07 POWER","08 OCTAVES","09 MAJ BASS","10 MIN BASS","11 MAJ OPEN","12 MIN OPEN","13 MIN WIDE","14 MAJ WIDE","15 SUS2 WIDE","16 SUS4 WIDE","17 MAJ7","18 MIN7","19 DOM7","20 MINMAJ7","21 MIN7B5","22 DIM7","23 7SUS4","24 MAJ7#5","25 MAJ9","26 MIN9","27 DOM9","28 ADD9","29 MIN ADD9","30 SIX NINE","31 MIN 6/9","32 9SUS4","33 MAJ6","34 MIN6","35 MIN11","36 MAJ7#11","37 7B9","38 7#9","39 7#5","40 MINMAJ9","41 M7 SHELL","42 MJ7 SHELL","43 D7 SHELL","44 M7 STAB","45 MJ7 STAB","46 M9 TOP","47 MJ9 TOP","48 M11 TOP","49 FOURTHS","50 FOURTHS5","51 FIFTHS","52 FIFTHS4","53 MODAL","54 WHOLE","55 CLUSTER","56 TRITONES","57 MAJ7 LOW","58 M7 BASS","59 M9 BASS","60 MJ9 BASS","61 MIN RAVE","62 MAJ RAVE","63 SUB FIFTH","64 BIG OCT"],"insKnobs":[["GAIN",127,100,0],["FREQ",16,12,1],["Q",4,1,2],["700Hz",30,12,3],["CUTOFF",127,60,4],["TYPE",2,0,5],["Q",5,3,6],["EQ",30,15,3],["GAIN",127,0,7],["BAND",5,0,8],["LOW BST",1,0,9],["",0,0,10],["RATE",127,45,11],["TYPE",1,0,12],["DEPTH",127,100,4],["MANUAL",127,75,4],["DRIVE",127,60,4],["AMP",3,1,13],["EQ",30,14,3],["LEVEL",127,60,4],["DRIVE",127,60,4],["AMP",3,2,13],["EQ",30,15,3],["LEVEL",127,45,4],["DRIVE",127,55,4],["AMP",3,1,13],["TONE",127,70,4],["LEVEL",127,30,4],["SUSTN",127,70,4],["ATTACK",127,20,4],["EQ",30,15,3],["GAIN",3,1,14],["THRESH",127,80,4],["RELEAS",127,40,4],["RATIO",3,3,15],["GAIN",3,1,14],["RATE",127,35,11],["RESO",110,70,16],["DEPTH",65,50,17],["MIX",100,90,18],["SPEED",127,100,4],["TYPE",1,0,19],["SEPAR",127,110,4],["LOW",100,80,20],["BALANC",127,90,21],["DEVIAT",40,20,22],["RATE",127,25,11],["DEPTH",127,70,4],["T.RATE",127,40,11],["PHASE",90,50,23],["C.RATE",127,30,11],["DEPTH",127,95,4],["RATE",127,20,11],["PHASE",90,90,23],["DEPTH",127,110,4],["BALANC",100,60,18],["RATE",127,30,11],["PHASE",90,60,23],["DEPTH",127,100,4],["FBK",196,160,24],["STEP",127,50,11],["DEPTH",127,110,4],["RATE",127,40,11],["FBK",196,160,24],["STEP",127,49,25],["DEPTH",127,110,4],["RATE",127,40,11],["FBK",196,160,24],["FREQ",127,60,4],["POLAR",1,0,26],["SENS",127,40,4],["BALANC",100,50,18],["CUTOFF",127,95,4],["TYPE",9,7,27],["FILTER",2,1,28],["GAIN",3,0,14],["NOISE",127,60,4],["TYPE",9,4,27],["NOISE",3,1,29],["GAIN",3,0,14],["RATE",127,50,11],["PATTRN",38,11,30],["SHUFFL",127,0,4],["ATTACK",127,40,4],["RATE",127,31,25],["PATTRN",38,11,30],["SHUFFL",127,0,4],["ATTACK",127,40,4],["RATE",127,65,11],["WAVE",4,0,31],["DEPTH",127,110,4],["EQ",30,15,3],["RATE",127,49,25],["WAVE",4,0,31],["DEPTH",127,110,4],["EQ",30,15,3],["RATE",127,50,11],["WAVE",4,2,31],["DEPTH",127,120,4],["EQ",30,15,3],["RATE",127,68,25],["WAVE",4,2,31],["DEPTH",127,120,4],["EQ",30,15,3],["PITCH",127,127,32],["MODE",1,1,33],["PRE DL",127,0,34],["BALANC",100,45,18],["PITCH",127,127,32],["MODE",1,1,33],["PRE DL",127,40,34],["FBK",196,128,24],["TIME",127,106,35],["HF",17,12,36],["FBK",196,140,24],["BALANC",100,45,18],["TIME",127,49,25],["HF",17,12,36],["FBK",196,140,24],["BALANC",100,45,18],["TIME",127,90,37],["HF",17,12,36],["FBK",196,145,24],["BALANC",100,45,18],["TIME",127,61,25],["HF",17,12,36],["FBK",196,145,24],["BALANC",100,45,18],["TIME",127,2,4],["HF",17,16,36],["FBK",196,183,24],["BALANC",100,50,18],["BALANC",127,60,21],["TYPE",3,1,38],["PRE DL",70,20,39],["TIME",127,90,4],["BALANC",127,70,21],["TYPE",3,0,40],["PRE DL",100,10,41],["GATE",99,40,42]],"texts":["-15dB,-15dB,-15dB,-15dB,-15dB,-14dB,-14dB,-14dB,-14dB,-13dB,-13dB,-13dB,-13dB,-12dB,-12dB,-12dB,-12dB,-11dB,-11dB,-11dB,-11dB,-11dB,-10dB,-10dB,-10dB,-10dB,-9dB,-9dB,-9dB,-9dB,-8dB,-8dB,-8dB,-8dB,-7dB,-7dB,-7dB,-7dB,-7dB,-6dB,-6dB,-6dB,-6dB,-5dB,-5dB,-5dB,-5dB,-4dB,-4dB,-4dB,-4dB,-3dB,-3dB,-3dB,-3dB,-3dB,-2dB,-2dB,-2dB,-2dB,-1dB,-1dB,-1dB,-1dB,0dB,0dB,0dB,0dB,+1dB,+1dB,+1dB,+1dB,+2dB,+2dB,+2dB,+2dB,+2dB,+3dB,+3dB,+3dB,+3dB,+4dB,+4dB,+4dB,+4dB,+5dB,+5dB,+5dB,+5dB,+6dB,+6dB,+6dB,+6dB,+6dB,+7dB,+7dB,+7dB,+7dB,+8dB,+8dB,+8dB,+8dB,+9dB,+9dB,+9dB,+9dB,+10dB,+10dB,+10dB,+10dB,+10dB,+11dB,+11dB,+11dB,+11dB,+12dB,+12dB,+12dB,+12dB,+13dB,+13dB,+13dB,+13dB,+14dB,+14dB,+14dB,+14dB,+15dB","200,250,315,400,500,630,800,1k,1.2k,1.6k,2k,2.5k,3.1k,4k,5k,6.3k,8k","0.5,1.0,2.0,4.0,8.0","-15dB,-14dB,-13dB,-12dB,-11dB,-10dB,-9dB,-8dB,-7dB,-6dB,-5dB,-4dB,-3dB,-2dB,-1dB,0dB,+1dB,+2dB,+3dB,+4dB,+5dB,+6dB,+7dB,+8dB,+9dB,+10dB,+11dB,+12dB,+13dB,+14dB,+15dB","0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127","LPF,BPF,HPF","0.5,1.0,1.5,2.0,2.5,3.0","-60dB,-60dB,-59dB,-59dB,-58dB,-58dB,-57dB,-57dB,-56dB,-56dB,-55dB,-55dB,-54dB,-54dB,-53dB,-53dB,-52dB,-52dB,-51dB,-51dB,-50dB,-50dB,-49dB,-49dB,-48dB,-48dB,-47dB,-47dB,-46dB,-46dB,-45dB,-45dB,-44dB,-44dB,-43dB,-43dB,-42dB,-42dB,-41dB,-41dB,-40dB,-40dB,-39dB,-39dB,-38dB,-38dB,-37dB,-37dB,-36dB,-36dB,-35dB,-35dB,-34dB,-34dB,-33dB,-33dB,-32dB,-32dB,-31dB,-31dB,-30dB,-30dB,-29dB,-29dB,-28dB,-28dB,-27dB,-27dB,-26dB,-26dB,-25dB,-25dB,-24dB,-24dB,-23dB,-23dB,-22dB,-22dB,-21dB,-21dB,-20dB,-20dB,-19dB,-19dB,-18dB,-18dB,-17dB,-17dB,-16dB,-16dB,-15dB,-15dB,-14dB,-14dB,-13dB,-13dB,-12dB,-12dB,-11dB,-11dB,-10dB,-10dB,-9dB,-9dB,-8dB,-8dB,-7dB,-7dB,-6dB,-6dB,-5dB,-5dB,-4dB,-4dB,-3dB,-3dB,-2dB,-2dB,-1dB,-1dB,0dB,0dB,+1dB,+1dB,+2dB,+2dB,+3dB,+4dB","L,M,H,L-M,L-H,M-H","OFF,ON","0","0.05,0.05,0.05,0.05,0.05,0.06,0.06,0.06,0.06,0.07,0.07,0.07,0.08,0.08,0.08,0.09,0.09,0.10,0.10,0.11,0.11,0.11,0.12,0.13,0.13,0.14,0.14,0.15,0.16,0.16,0.17,0.18,0.18,0.19,0.20,0.21,0.22,0.23,0.24,0.25,0.26,0.27,0.28,0.29,0.31,0.32,0.33,0.35,0.36,0.38,0.40,0.41,0.43,0.45,0.47,0.49,0.51,0.53,0.55,0.58,0.60,0.63,0.65,0.68,0.72,0.75,0.78,0.81,0.85,0.88,0.92,0.96,1.00,1.04,1.09,1.13,1.18,1.23,1.29,1.34,1.40,1.46,1.52,1.58,1.65,1.72,1.80,1.87,1.95,2.03,2.12,2.21,2.31,2.40,2.51,2.61,2.72,2.84,2.96,3.09,3.22,3.35,3.50,3.65,3.80,3.96,4.13,4.31,4.49,4.68,4.88,5.09,5.30,5.53,5.76,6.01,6.26,6.53,6.81,7.10,7.40,7.71,8.04,8.38,8.74,9.11,9.50,9.97","LPF,BPF","SML,bLt,2St,3St","0dB,+6dB,+12dB,+18dB","1.5:1,2:1,4:1,100:1","0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110","0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65","0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100","nor,rEV","0%,1%,2%,3%,4%,5%,6%,7%,8%,9%,10%,11%,12%,13%,14%,15%,16%,17%,18%,19%,20%,21%,22%,23%,24%,25%,26%,27%,28%,29%,30%,31%,32%,33%,34%,35%,36%,37%,38%,39%,40%,41%,42%,43%,44%,45%,46%,47%,48%,49%,50%,51%,52%,53%,54%,55%,56%,57%,58%,59%,60%,61%,62%,63%,64%,65%,66%,67%,68%,69%,70%,71%,72%,73%,74%,75%,76%,77%,78%,79%,80%,81%,82%,83%,84%,85%,86%,87%,88%,89%,90%,91%,92%,93%,94%,95%,96%,97%,98%,99%,100%","0%,0%,1%,2%,3%,3%,4%,5%,6%,7%,7%,8%,9%,10%,11%,11%,12%,13%,14%,14%,15%,16%,17%,18%,18%,19%,20%,21%,22%,22%,23%,24%,25%,25%,26%,27%,28%,29%,29%,30%,31%,32%,33%,33%,34%,35%,36%,37%,37%,38%,39%,40%,40%,41%,42%,43%,44%,44%,45%,46%,47%,48%,48%,49%,50%,51%,51%,52%,53%,54%,55%,55%,56%,57%,58%,59%,59%,60%,61%,62%,62%,63%,64%,65%,66%,66%,67%,68%,69%,70%,70%,71%,72%,73%,74%,74%,75%,76%,77%,77%,78%,79%,80%,81%,81%,82%,83%,84%,85%,85%,86%,87%,88%,88%,89%,90%,91%,92%,92%,93%,94%,95%,96%,96%,97%,98%,99%,100%","-20,-19,-18,-17,-16,-15,-14,-13,-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1,0,+1,+2,+3,+4,+5,+6,+7,+8,+9,+10,+11,+12,+13,+14,+15,+16,+17,+18,+19,+20","0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,40,42,44,46,48,50,52,54,56,58,60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180","-98%,-97%,-96%,-95%,-94%,-93%,-92%,-91%,-90%,-89%,-88%,-87%,-86%,-85%,-84%,-83%,-82%,-81%,-80%,-79%,-78%,-77%,-76%,-75%,-74%,-73%,-72%,-71%,-70%,-69%,-68%,-67%,-66%,-65%,-64%,-63%,-62%,-61%,-60%,-59%,-58%,-57%,-56%,-55%,-54%,-53%,-52%,-51%,-50%,-49%,-48%,-47%,-46%,-45%,-44%,-43%,-42%,-41%,-40%,-39%,-38%,-37%,-36%,-35%,-34%,-33%,-32%,-31%,-30%,-29%,-28%,-27%,-26%,-25%,-24%,-23%,-22%,-21%,-20%,-19%,-18%,-17%,-16%,-15%,-14%,-13%,-12%,-11%,-10%,-9%,-8%,-7%,-6%,-5%,-4%,-3%,-2%,-1%,0%,+1%,+2%,+3%,+4%,+5%,+6%,+7%,+8%,+9%,+10%,+11%,+12%,+13%,+14%,+15%,+16%,+17%,+18%,+19%,+20%,+21%,+22%,+23%,+24%,+25%,+26%,+27%,+28%,+29%,+30%,+31%,+32%,+33%,+34%,+35%,+36%,+37%,+38%,+39%,+40%,+41%,+42%,+43%,+44%,+45%,+46%,+47%,+48%,+49%,+50%,+51%,+52%,+53%,+54%,+55%,+56%,+57%,+58%,+59%,+60%,+61%,+62%,+63%,+64%,+65%,+66%,+67%,+68%,+69%,+70%,+71%,+72%,+73%,+74%,+75%,+76%,+77%,+78%,+79%,+80%,+81%,+82%,+83%,+84%,+85%,+86%,+87%,+88%,+89%,+90%,+91%,+92%,+93%,+94%,+95%,+96%,+97%,+98%","1/64t,1/64t,1/64t,1/64t,1/64t,1/64t,1/64t,1/64,1/64,1/64,1/64,1/64,1/64,1/32t,1/32t,1/32t,1/32t,1/32t,1/32t,1/32,1/32,1/32,1/32,1/32,1/32,1/16t,1/16t,1/16t,1/16t,1/16t,1/16t,1/16,1/16,1/16,1/16,1/16,1/16,1/8t,1/8t,1/8t,1/8t,1/8t,1/8t,1/16.,1/16.,1/16.,1/16.,1/16.,1/16.,1/8,1/8,1/8,1/8,1/8,1/8,1/4t,1/4t,1/4t,1/4t,1/4t,1/4t,1/8.,1/8.,1/8.,1/8.,1/8.,1/8.,1/8.,1/4,1/4,1/4,1/4,1/4,1/4,1/2t,1/2t,1/2t,1/2t,1/2t,1/2t,1/4.,1/4.,1/4.,1/4.,1/4.,1/4.,1/2,1/2,1/2,1/2,1/2,1/2,1/1t,1/1t,1/1t,1/1t,1/1t,1/1t,1/2.,1/2.,1/2.,1/2.,1/2.,1/2.,1/1,1/1,1/1,1/1,1/1,1/1,2/1,2/1,2/1,2/1,2/1,2/1,4/1,4/1,4/1,4/1,4/1,4/1,8/1,8/1,8/1,8/1,8/1,8/1","UP,dWn","0,1,2,3,4,5,6,7,8,9","OFF,LPF,HPF","LP,EP,SP,rnd","0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38","tri,SqU,Sin,SW1,SW2","-12,-11,-11,-11,-11,-11,-10,-10,-10,-10,-10,-9,-9,-9,-9,-9,-9,-8,-8,-8,-8,-8,-7,-7,-7,-7,-7,-6,-6,-6,-6,-6,-6,-5,-5,-5,-5,-5,-4,-4,-4,-4,-4,-3,-3,-3,-3,-3,-3,-2,-2,-2,-2,-2,-1,-1,-1,-1,-1,0,0,0,0,0,0,0,0,0,0,0,+1,+1,+1,+1,+1,+2,+2,+2,+2,+2,+3,+3,+3,+3,+3,+3,+4,+4,+4,+4,+4,+5,+5,+5,+5,+5,+6,+6,+6,+6,+6,+6,+7,+7,+7,+7,+7,+8,+8,+8,+8,+8,+9,+9,+9,+9,+9,+9,+10,+10,+10,+10,+10,+11,+11,+11,+11,+11","Fin,Coa","0ms,2ms,5ms,8ms,11ms,13ms,16ms,19ms,22ms,24ms,27ms,30ms,33ms,35ms,38ms,41ms,44ms,46ms,49ms,52ms,55ms,57ms,60ms,63ms,66ms,68ms,71ms,74ms,77ms,79ms,82ms,85ms,88ms,90ms,93ms,96ms,99ms,101ms,104ms,107ms,110ms,112ms,115ms,118ms,121ms,124ms,126ms,129ms,132ms,135ms,137ms,140ms,143ms,146ms,148ms,151ms,154ms,157ms,159ms,162ms,165ms,168ms,170ms,173ms,176ms,179ms,181ms,184ms,187ms,190ms,192ms,195ms,198ms,201ms,203ms,206ms,209ms,212ms,214ms,217ms,220ms,223ms,225ms,228ms,231ms,234ms,237ms,239ms,242ms,245ms,248ms,250ms,253ms,256ms,259ms,261ms,264ms,267ms,270ms,272ms,275ms,278ms,281ms,283ms,286ms,289ms,292ms,294ms,297ms,300ms,303ms,305ms,308ms,311ms,314ms,316ms,319ms,322ms,325ms,327ms,330ms,333ms,336ms,338ms,341ms,344ms,347ms,350ms","0ms,1ms,3ms,5ms,7ms,9ms,11ms,13ms,15ms,17ms,18ms,20ms,22ms,24ms,26ms,28ms,30ms,32ms,34ms,35ms,37ms,39ms,41ms,43ms,45ms,47ms,49ms,51ms,52ms,54ms,56ms,58ms,60ms,62ms,64ms,66ms,68ms,69ms,71ms,73ms,75ms,77ms,79ms,81ms,83ms,85ms,86ms,88ms,90ms,92ms,94ms,96ms,98ms,100ms,102ms,103ms,105ms,107ms,109ms,111ms,113ms,115ms,117ms,119ms,120ms,122ms,124ms,126ms,128ms,130ms,132ms,134ms,136ms,137ms,139ms,141ms,143ms,145ms,147ms,149ms,151ms,153ms,154ms,156ms,158ms,160ms,162ms,164ms,166ms,168ms,170ms,171ms,173ms,175ms,177ms,179ms,181ms,183ms,185ms,187ms,188ms,190ms,192ms,194ms,196ms,198ms,200ms,202ms,204ms,205ms,207ms,209ms,211ms,213ms,215ms,217ms,219ms,221ms,222ms,224ms,226ms,228ms,230ms,232ms,234ms,236ms,238ms,240ms","200,250,315,400,500,630,800,1k,1.2k,1.6k,2k,2.5k,3.1k,4k,5k,6.3k,8k,byP","0ms,3ms,7ms,11ms,15ms,18ms,22ms,26ms,30ms,34ms,37ms,41ms,45ms,49ms,52ms,56ms,60ms,64ms,68ms,71ms,75ms,79ms,83ms,86ms,90ms,94ms,98ms,102ms,105ms,109ms,113ms,117ms,120ms,124ms,128ms,132ms,136ms,139ms,143ms,147ms,151ms,154ms,158ms,162ms,166ms,170ms,173ms,177ms,181ms,185ms,188ms,192ms,196ms,200ms,204ms,207ms,211ms,215ms,219ms,222ms,226ms,230ms,234ms,238ms,241ms,245ms,249ms,253ms,257ms,260ms,264ms,268ms,272ms,275ms,279ms,283ms,287ms,291ms,294ms,298ms,302ms,306ms,309ms,313ms,317ms,321ms,325ms,328ms,332ms,336ms,340ms,343ms,347ms,351ms,355ms,359ms,362ms,366ms,370ms,374ms,377ms,381ms,385ms,389ms,393ms,396ms,400ms,404ms,408ms,411ms,415ms,419ms,423ms,427ms,430ms,434ms,438ms,442ms,445ms,449ms,453ms,457ms,461ms,464ms,468ms,472ms,476ms,480ms","rM1,rM2,SG1,SG2","0ms,1ms,2ms,3ms,4ms,5ms,6ms,7ms,8ms,9ms,10ms,11ms,12ms,13ms,14ms,15ms,16ms,17ms,18ms,19ms,20ms,21ms,22ms,23ms,24ms,25ms,26ms,27ms,28ms,29ms,30ms,31ms,32ms,33ms,34ms,35ms,36ms,37ms,38ms,39ms,40ms,41ms,42ms,43ms,44ms,45ms,46ms,47ms,48ms,49ms,50ms,51ms,52ms,53ms,54ms,55ms,56ms,57ms,58ms,59ms,60ms,61ms,62ms,63ms,64ms,65ms,66ms,67ms,68ms,69ms,70ms","nor,rEV,SW1,SW2","0ms,1ms,2ms,3ms,4ms,5ms,6ms,7ms,8ms,9ms,10ms,11ms,12ms,13ms,14ms,15ms,16ms,17ms,18ms,19ms,20ms,21ms,22ms,23ms,24ms,25ms,26ms,27ms,28ms,29ms,30ms,31ms,32ms,33ms,34ms,35ms,36ms,37ms,38ms,39ms,40ms,41ms,42ms,43ms,44ms,45ms,46ms,47ms,48ms,49ms,50ms,51ms,52ms,53ms,54ms,55ms,56ms,57ms,58ms,59ms,60ms,61ms,62ms,63ms,64ms,65ms,66ms,67ms,68ms,69ms,70ms,71ms,72ms,73ms,74ms,75ms,76ms,77ms,78ms,79ms,80ms,81ms,82ms,83ms,84ms,85ms,86ms,87ms,88ms,89ms,90ms,91ms,92ms,93ms,94ms,95ms,96ms,97ms,98ms,99ms,100ms","0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99"],"sync":[[0,"1/32"],[77,"1/16t"],[154,"1/16"],[231,"1/8t"],[308,"1/16."],[385,"1/8"],[462,"1/4t"],[539,"1/8."],[616,"1/4"],[693,"1/2t"],[770,"1/4."],[847,"1/2"],[924,"1"]],"presets":["CHORD ARP","ARP+CHORD","TRIPLET ARP","ARP FILTER","BASS ARP","GLINT ARP","DUSK ARP","BELL LOOP","HAPPY ARP","RUSH ARP","MAD ARP","SUB BASS","SUB PLUCK","JUNGLE SUB","BOOM BASS","ECHO BASS","ROUND BASS","FRETLESS","DUSTY BASS","PICK BASS","RUBBER BASS","FM SLAP","CHIME BASS","PROG BASS","OCTAVE BASS","OFFBEAT BASS","BOUNCE BASS","TRIBE BASS","DONK","HOLLOW BASS","DIRTY REESE","FUZZ BASS","CRUNCH BASS","GLITCH BASS","SINE WOBBLE","HALF WOBBLE","TRIPLET WOB","NEURO WOB","SNARL BASS","MID GROWL","FM GROWL","SOFT ACID","SQUELCH BASS","WAH ACID","ACID JUMP","ACID DIST","WHISTLE","AIR FLUTE","HAZE LEAD","NIGHT LEAD","GLIDE SQUARE","SOLO BRASS","LOFI LEAD","TRACKER LD","CHIP LEAD","QUIRK LEAD","WAH LEAD","TALK WAH","ROBOT VOWEL","SQUELCH LD","ACID SCREAM","FAT MONO LD","FIFTH LEAD","SYNC LEAD","TRANCE LEAD","CHEER LEAD","BREAK RIFF","TOY RAVE","ALARM LEAD","HOOVER","HOOVER HOOT","GABBER LEAD","WARM STRING","PWM STRINGS","TAPE STRING","SAD STRINGS","DX STRINGS","RAVE STRINGS","CALM SQUARE","TWIN SQUARE","SLOW PAD","BALLOON PAD","SUNDOWN PAD","PHASE PAD","BRASS SWELL","DEEP SWELL","DEEP DARK","SUPERSAW","RAVE PAD","CHOIR AAH","VHS CHOIR","SPECTRUM","SHIMMER","CLOUDS PAD","GLASS PAD","FROZEN PAD","FLUTTER PAD","REVERSE PAD","STEP PAD","SLICE PAD","PUMP PAD","JAZZ EP","REED EP","SOFT KEYS","HOUSE PIANO","RAVE PIANO","RICHARD","DRAWBAR","REED ORGAN","FUZZ ORGAN","PIPE ORGAN","NYLON","HARP","KALIMBA","MARIMBA","VIBES","MUSIC BOX","GLASS KEYS","GLIMMER","RAIN BELL","RING BELL","CRUSH BELL","WIRE BELL","CUT GLASS","CLOCKWORK","FM PLUCK","TRANCE PLUCK","BROKEN PLUCK","DRILL PLUCK","BLEEP","DUB BLIP","ORGAN STAB","GARAGE CHORD","DETROIT CHRD","DUB STAB","MIST CHORD","DISCO STAB","BRASS STAB","CHIP STAB","TECHNO STAB","CHOP CHORD","MINOR HIT","BIGBEAT STAB","RAVE STAB","HOOVER STAB","HARDCORE SAW","HARD STAB","GABBER KICK","SYNTH TOM","NOISE SNARE","ZAP","SUB DROP","DOWN SWEEP","RISE SWEEP","FILTERSWEEP","SIREN","BUBBLES","WIND","OCEAN","CLIFF DRONE"],"basic":[100,64,0,1,0,0,0,0,0,1200,0,0,90,0,64,0,0,2,64,64,64,64,64,64,0,0,5,0,5,64,0,0,0,0,1,0,127,64,64,0,64,64,0,0,127,0,64,64,64,0,0,127,20,0,0,64,0,0,0,0,64,64,64,64,64,0,0,64,0,0,0,0,64,64,64,64,64,0,32832,32832,32832,32868,2,32848,32858,32803,32832,32868,64,64,64,64,0,0,0,0,0,0,0,0,0,64,64,64,64,0,0,0,0,0,0,0,0,0]};
+// DATA END
+// PROTOCOL BEGIN - also used by the test (tests/n434/sounds_page_test.js)
+const TAG = [0x7D, 0x4E, 0x34];            // 7D 'N' '4'
+const P = DATA.params.map(([id, min, max, ctr, scl, en], n) => ({ id, n, min, max, ctr, scl, en }));
+const N = Object.fromEntries(P.map(p => [p.id, p.n]));
+const OK = 0, OTHER_TRACK = 1, LOCKED = 3, NEWER = 5;
+const two = v => [v & 127, v >> 7 & 127], rd2 = (r, i) => r[i] | r[i + 1] << 7;
+const text = (r, i) => { let s = ''; while (r[i]) s += String.fromCharCode(r[i++]); return [s, i + 1]; };
+
+// link: { send(bytes), wait(ms) -> Promise<bytes|null> } ; every question gets one answer with the same cmd, and the next one waits for it
+async function ask(link, cmd, body = [], good = () => true, timeout = 500, tries = 6) {
+  for (let t = 0; t < tries; t++) {
+    link.send([0xF0, ...TAG, cmd, ...body, 0xF7]);
+    const end = Date.now() + timeout;
+    for (let left; (left = end - Date.now()) > 0;) {
+      const r = await link.wait(left);
+      if (!r) break;
+      if (r[0] === 0xF0 && TAG.every((b, i) => r[1 + i] === b) && r[4] === cmd && good(r)) return r;   // (else a late answer to an earlier try)
+    }
+  }
+  throw new Error('No answer from the FM-1.');
+}
+// the name and version of the firmware (as n434-backup.html asks it); '' when it does not say
+async function getVersion(link) {
+  try { const r = await ask(link, 0, [], undefined, 500, 3); let i = 8 + 4 * r[7], s = ''; while (r[i] && r[i] !== 0xF7) s += String.fromCharCode(r[i++]); return s; } catch (e) { return ''; }
+}
+async function getState(link, tries) {
+  const r = await ask(link, 0x10, [], undefined, 500, tries);
+  if (r[5] !== 1) throw new Error('This page does not fit the version of N434 on the FM-1.');
+  return { trk: r[6], syn: r[7], edited: !!(r[8] & 1), live: !!(r[8] & 2), rec: !!(r[8] & 4), fx: !!(r[8] & 8), saving: !!(r[8] & 16), slot: rd2(r, 9), sum: rd2(r, 11) + rd2(r, 13) * 16384, name: text(r, 15)[0] };
+}
+async function getSound(link) {
+  const r = await ask(link, 0x11);
+  if (r[6] !== P.length || r.length !== 8 + 2 * P.length) throw new Error('This page does not fit the version of N434 on the FM-1.');
+  return { syn: r[5], v: P.map(p => rd2(r, 7 + 2 * p.n) + p.min) };
+}
+const setOne = async (link, syn, n, v) => { const r = await ask(link, 0x12, [syn, n, ...two(v - P[n].min)], r => r[5] !== OK || r[6] === n); return { rc: r[5], v: r[5] === OK ? rd2(r, 7) + P[n].min : null }; };
+const setAll = async (link, syn, v) => (await ask(link, 0x13, [syn, ...P.flatMap(p => two(v[p.n] - p.min))]))[5];
+const setTrack = async (link, t) => (await ask(link, 0x14, [t]))[5];
+const storeAt = async (link, syn, place) => (await ask(link, 0x15, [syn, place], undefined, 4000, 3))[5];
+const loadSlot = async (link, syn, s) => (await ask(link, 0x16, [syn, ...two(s)]))[5];
+async function getUsers(link) {
+  const o = [];
+  for (let k = 0; k < 16; k++) { const r = await ask(link, 0x17, [k], r => r[5] === k); for (let i = 6, j = 0; j < 8; j++) { let s; [s, i] = text(r, i); o.push(s); } }
+  return o;
+}
+const sumOf = v => { let h = 2166136261; for (const x of v) h = Math.imul(h ^ x, 16777619) >>> 0; return h % 2 ** 28; };   // (as STATE)
+
+function toFile(name, v) { return JSON.stringify({ format: 'n434-sound', version: 1, name, values: Object.fromEntries(P.filter(p => p.id !== 'P_TEMPO').map(p => [p.id, v[p.n]])) }, null, 1); }
+// A sound file must keep working in every later version. A new setting: put it in ADDED with the value at which a sound stays as it was.
+// Never give an id or a number in a list another meaning; new choices go at the end. tests/n434/sound-v1.n434snd guards this.
+const ADDED = {};
+// The values, with the tempo of now. more: gets the settings that this version doesn't know (from a newer one)
+function fromFile(t, now, more = []) {
+  let d; try { d = JSON.parse(t); } catch (e) { d = null; }
+  if (d && d.format === 'n434-sound' && d.version > 1) throw new Error('This sound file was made with a newer version of N434: use the page of that version.');
+  if (!d || d.format !== 'n434-sound' || d.version !== 1 || !d.values) throw new Error('This is not a sound file of N434.');
+  for (const k in d.values) if (!(k in N)) more.push(k);
+  return P.map(p => {
+    if (p.id === 'P_TEMPO') return now[p.n];
+    const v = d.values[p.id] ?? ADDED[p.id];
+    if (!Number.isInteger(v) || v < p.min || v > p.max) throw new Error('This sound file does not fit: it is damaged, or made with a newer version of N434 (' + p.id + ').');
+    return v;
+  });
+}
+
+// ---- values as on the screen of the FM-1
+const VAR = [1, 2].map(o => ['SAW', 'SQR', 'PLS', null, 'TRI', 'SPECT', 'NOISE'].map(w => w && N['OSC' + o + '_' + w]));
+const INS = ['P_INS_INT', 'P_INS_COLOR', 'P_INS_RATE', 'P_INS_LEVEL'].map(i => N[i]);
+const insKnob = (v, k) => { const [lab, max, start, t] = DATA.insKnobs[v[N.P_INS_TYPE] * 4 + k]; return { lab, max, start, texts: DATA.texts[t].split(',') }; };
+const revKind = v => { const t = v[N.P_REV_TYPE]; return t <= 2 ? 0 : t === 4 || t === 6 ? 2 : t >= 8 ? 3 : 1; };   // reverb, delay in ms, delay in notes, chorus
+const signed = x => (x > 0 ? '+' : '') + x, two0 = x => String(x + 1).padStart(2, '0');
+function limits(v, n) {                              // [lowest, highest, step] that do something
+  const k = INS.indexOf(n), p = P[n];
+  if (k >= 0) return [p.min, p.min + insKnob(v, k).max, 1];
+  if (n === N.P_REV_TIME) return revKind(v) === 0 ? [p.min, p.min + 127, 1] : [p.min, p.max, 1];
+  return [p.min, p.max, 1];
+}
+function show(v, n) {
+  const p = P[n], x = v[n], k = INS.indexOf(n), r = x - 32768, kind = revKind(v);
+  if (k >= 0) { const q = insKnob(v, k); return q.texts[Math.min(r, q.max)]; }
+  switch (p.id) {
+    case 'P_REV_TIME': return kind === 0 ? String(Math.min(r, 127)) : kind === 2 ? DATA.sync.filter(s => s[0] <= r).pop()[1] : v[N.P_REV_TYPE] === 9 ? String(r) : (v[N.P_REV_TYPE] === 5 ? 2 : 1) * (r || 1) + ' ms';
+    case 'P_REV_FBK': return r + '%';
+    case 'P_REV_HF': return r >= 125 && kind !== 3 ? 'BYPASS' : String(r);
+    case 'P_REV_LR': return kind === 1 ? signed(Math.trunc((r - 64) * 50 / 64)) : String(r);
+    case 'P_REV_LEVEL': return String(r);
+    case 'P_ARP_STYLE': return two0(x);
+    case 'P_CHORD_FORM': return DATA.chords[x];
+    case 'P_INS_TYPE': return DATA.ins[x];
+    case 'P_REV_TYPE': return DATA.rev[x];
+  }
+  if (p.en) return p.en[x - p.min];
+  if (VAR.some(o => o.includes(n))) return String(x + 1);
+  if (p.ctr) return signed((x - p.ctr) * (p.scl > 1 ? p.scl : 1));
+  return String(x);
+}
+// PROTOCOL END
+
+// ---- what is on the page: [name, one sentence, drawing or 0, [[setting, name, what it does, dimmed when]...]]
+const on = id => v => !v[N[id]];
+// Quick starts: [name, settings as they show on the page]. What a list sets is the same for all its entries (the rest comes from its base).
+const pack = (base, list) => list.map(([name, o]) => [name, Object.entries({ ...base, ...o }).map(([id, x]) => [N[id], x + P[N[id]].ctr])]);
+const O1 = (wave, o = {}) => ({ OSC1_WAVE: wave, ...o }), O2 = (wave, o = {}) => ({ OSC2_WAVE: wave, P_OSC_SW: 2, ...o });
+const TONE0 = { P_OSC_SW: 0, P_OSC_BAL: 0, P_OSC_MODE: 0, P_PENV_A: 0, P_PENV_D: 0 };
+for (const o of [1, 2]) for (const k of ['WAVE', 'SAW', 'SQR', 'TRI', 'SPECT', 'NOISE', 'PWMDEP', 'SUB', 'OCTAVE', 'COARSE', 'FINE', 'PENVDEP']) TONE0['OSC' + o + '_' + k] = 0;
+const TONES = pack(TONE0, [
+  ['One saw: bright and plain', {}],
+  ['Saw with sub: bass', { OSC1_SUB: 1 }],
+  ['Two saws, detuned: wide', { ...O2(0), OSC1_FINE: -6, OSC2_FINE: 6 }],
+  ['Two saws, an octave apart: fat bass', { ...O2(0), OSC2_OCTAVE: -1, OSC2_FINE: 5 }],
+  ['Seven saws: rave and trance', { OSC1_SAW: 11 }],
+  ['Square: hollow, chip tune', O1(1)],
+  ['Saw and square: full lead', { ...O2(1), OSC2_FINE: 5 }],
+  ['Pulse that moves (PWM): strings', { ...O1(3), ...O2(3), OSC1_PWMDEP: 95, OSC2_PWMDEP: 80, OSC2_FINE: 9, LFO2_SW: 1, LFO2_WAVE: 0, LFO2_RATE: 42 }],
+  ['Sine: deep sub bass', { ...O1(4), OSC1_TRI: 1 }],
+  ['Triangle: soft and round', O1(4)],
+  ['Sine and its fifth: organ', { ...O1(4), ...O2(4), OSC1_TRI: 1, OSC2_TRI: 1, OSC2_COARSE: 19, P_OSC_BAL: -20 }],
+  ['Ring: bell and metal', { ...O1(4), ...O2(4), OSC1_TRI: 1, OSC2_TRI: 1, OSC1_COARSE: 19, P_OSC_MODE: 1 }],
+  ['Sync: tearing lead', { ...O2(0), OSC1_COARSE: 12, OSC1_PENVDEP: 38, P_OSC_BAL: -35, P_OSC_MODE: 2, P_PENV_D: 72 }],
+  ['Voice: a, as in father', O1(5)],
+  ['Noise: hiss, wind and snares', O1(6)],
+  ['Falling sine: kick and tom', { ...O1(4), OSC1_TRI: 1, OSC1_OCTAVE: -1, OSC1_PENVDEP: 50, P_PENV_D: 40 }]]);
+const FILTERS = pack({ P_FLT_TYPE: 1, P_FLT_SLOPE: 1, P_CUTOFF: 127, P_RESO: 0, P_FENV_DEPTH: 0 }, [
+  ['Open: nothing taken away', {}],
+  ['Warm: soft highs', { P_FLT_SLOPE: 0, P_CUTOFF: 85, P_RESO: 8 }],
+  ['Dark: only the lows', { P_CUTOFF: 50, P_RESO: 10 }],
+  ['Pluck: opens at the start of a note', { P_CUTOFF: 48, P_RESO: 25, P_FENV_DEPTH: 40, P_FENV_A: 0, P_FENV_D: 62, P_FENV_S: 0, P_FENV_R: 40 }],
+  ['Acid: squeaks with every note', { P_CUTOFF: 34, P_RESO: 105, P_FENV_DEPTH: 46, P_FENV_A: 0, P_FENV_D: 48, P_FENV_S: 0, P_FENV_R: 20 }],
+  ['Slow opening: pad and strings', { P_CUTOFF: 50, P_RESO: 15, P_FENV_DEPTH: 38, P_FENV_A: 100, P_FENV_D: 90, P_FENV_S: 80, P_FENV_R: 90 }],
+  ['Thin: no lows', { P_FLT_TYPE: 3, P_FLT_SLOPE: 0, P_CUTOFF: 62, P_RESO: 10 }],
+  ['Telephone: only the middle', { P_FLT_TYPE: 2, P_FLT_SLOPE: 0, P_CUTOFF: 78, P_RESO: 40 }]]);
+const adsr = (K, list) => pack({}, list.map(([name, a, d, s, r]) => [name, { [K + 'A']: a, [K + 'D']: d, [K + 'S']: s, [K + 'R']: r }]));
+const FSHAPES = adsr('P_FENV_', [['Short tick', 0, 40, 0, 20], ['Pluck', 0, 62, 0, 40], ['Bass: falls a little', 0, 58, 40, 25], ['Slow fall', 0, 88, 0, 60], ['Slow opening', 100, 90, 80, 90], ['Stays open', 0, 0, 127, 20]]);
+const SHAPES = adsr('P_AENV_', [['On and off, as an organ', 0, 0, 127, 20], ['Short tick', 0, 58, 0, 30], ['Pluck', 0, 80, 0, 60], ['Piano: dies out slowly', 0, 106, 0, 55], ['Bass', 0, 78, 95, 26], ['Lead', 5, 80, 105, 45], ['Strings', 62, 80, 110, 72], ['Pad: comes and goes slowly', 88, 85, 110, 92], ['Bell: rings on', 0, 112, 0, 108], ['Swell: as if played backwards', 105, 0, 127, 15]]);
+const moves = o => { const K = 'LFO' + o + '_', f = q => Object.fromEntries(Object.entries(q).map(([k, x]) => [K + k, x]));
+  return pack(f({ SW: 1, WAVE: 0, BPMSYNC: 0, FADE: 0, KEYSYNC: 0, D_OSC1: 0, D_OSC2: 0, D_FILT: 0, D_AMP: 0, D_PAN: 0 }), [
+    ['Off', f({ SW: 0 })],
+    ['Vibrato', f({ WAVE: 1, RATE: 94, D_OSC1: 12, D_OSC2: 12 })],
+    ['Vibrato that comes in later', f({ WAVE: 1, RATE: 94, FADE: 60, D_OSC1: 12, D_OSC2: 12 })],
+    ['Wobble in time: dubstep bass', f({ WAVE: 1, BPMSYNC: 1, BEAT: 4, KEYSYNC: 1, D_FILT: 36 })],
+    ['Slow filter wave, over 8 beats', f({ BPMSYNC: 1, BEAT: 0, D_FILT: 30 })],
+    ['Tremolo', f({ WAVE: 1, RATE: 88, D_AMP: 40 })],
+    ['From left to right', f({ WAVE: 1, RATE: 55, D_PAN: 45 })],
+    ['Siren', f({ RATE: 45, D_OSC1: 42, D_OSC2: 42 })],
+    ['Random filter steps, in time', f({ WAVE: 5, BPMSYNC: 1, BEAT: 6, D_FILT: 34 })]]); };
+const SPACES = pack({ P_REV_SW: 1, P_REV_LR: 64, P_REV_FBK: 35, P_REV_HF: 100 }, [
+  ['Off', { P_REV_SW: 0 }],
+  ['Small room', { P_REV_TYPE: 0, P_REV_LEVEL: 70, P_REV_TIME: 40, P_REV_SEND: 70 }],
+  ['Big hall', { P_REV_TYPE: 2, P_REV_LEVEL: 90, P_REV_TIME: 105, P_REV_SEND: 90 }],
+  ['Echo in time', { P_REV_TYPE: 4, P_REV_LEVEL: 70, P_REV_TIME: 577, P_REV_FBK: 40, P_REV_HF: 80, P_REV_SEND: 80 }],
+  ['Dub echo: long and dark', { P_REV_TYPE: 4, P_REV_LEVEL: 85, P_REV_TIME: 577, P_REV_FBK: 70, P_REV_HF: 45, P_REV_SEND: 95 }],
+  ['Chorus: wider', { P_REV_TYPE: 9, P_REV_LEVEL: 90, P_REV_TIME: 15, P_REV_FBK: 0, P_REV_HF: 40, P_REV_SEND: 100 }]]);
+const PLAYS = pack({ P_UNISON: 0, P_LEGATO: 0, P_PORTA_SW: 0, P_PORTA_TYPE: 0, P_PORTA_TIME: 0 }, [
+  ['Chords', { P_SOLO: 1 }], ['One note at a time: bass', { P_SOLO: 0 }], ['Bass that slides when you tie notes', { P_SOLO: 0, P_LEGATO: 1, P_PORTA_SW: 1, P_PORTA_TIME: 32 }],
+  ['Lead that always glides', { P_SOLO: 0, P_LEGATO: 1, P_PORTA_SW: 2, P_PORTA_TIME: 50 }], ['Thick lead', { P_SOLO: 0, P_UNISON: 1 }]]);
+// A quick start that moves the filter is not heard while the filter is off or wide open: then it is set a little lower as well
+function help1(r, v) {
+  const o = [], has = id => r.some(([n, x]) => n === N[id] && x !== P[n].ctr), shape = r.some(([n]) => n === N.P_FENV_D) && !r.some(([n]) => n === N.P_CUTOFF);
+  if (!shape && !has('LFO1_D_FILT') && !has('LFO2_D_FILT')) return o;
+  if (!v[N.P_FLT_TYPE]) o.push([N.P_FLT_TYPE, 1]);
+  if (v[N.P_FLT_TYPE] < 2 && v[N.P_CUTOFF] > 90) o.push([N.P_CUTOFF, 60]);
+  if (shape && v[N.P_FENV_DEPTH] === 64) o.push([N.P_FENV_DEPTH, 64 + 36]);
+  return o;
+}
+const fits = (r, v) => r.every(([n, x]) => v[n] === x);
+const isOn = (o, v) => v[N.P_OSC_SW] === 2 || v[N.P_OSC_SW] === o - 1;
+// Switches that the FM-1 has as a value of another setting: that setting, is it on, and the value for the other way (last: what it was when it was on)
+const LAST = {};
+const SWITCH = {
+  ON1: ['P_OSC_SW', v => isOn(1, v), v => isOn(1, v) ? (isOn(2, v) ? 1 : null) : 2], ON2: ['P_OSC_SW', v => isOn(2, v), v => isOn(2, v) ? (isOn(1, v) ? 0 : null) : 2],
+  ON_FLT: ['P_FLT_TYPE', v => v[N.P_FLT_TYPE] !== 0, v => v[N.P_FLT_TYPE] ? 0 : LAST.ON_FLT || 1],
+  ON_FENV: ['P_FENV_DEPTH', v => v[N.P_FENV_DEPTH] !== 64, v => v[N.P_FENV_DEPTH] !== 64 ? 64 : LAST.ON_FENV || 64 + 32],
+  ON_GLIDE: ['P_PORTA_SW', v => v[N.P_PORTA_SW] !== 0, v => v[N.P_PORTA_SW] ? 0 : LAST.ON_GLIDE || 2] };
+const osc = o => {
+  const K = 'OSC' + o + '_', off = v => !isOn(o, v);
+  return ['Oscillator ' + o, o === 1 ? 'The raw tone that everything else shapes.' : 'A second tone next to the first: a little detuned it sounds wide, an octave lower it sounds fat.', 0, [
+    ['ON' + o, 'On', 'Switches this oscillator on or off. At least one of the two is always on.'],
+    [K + 'WAVE', 'Wave', 'The kind of tone: SAW is bright and full, SQR hollow, TRI soft, SPECT like bells and voices, NOISE is hiss.', off],
+    ['VAR' + o, 'Variation', 'Other colours of the same wave.', off],
+    [K + 'PWMDEP', 'PWM', 'With wave PWM: how far the pulse gets wider and narrower, as if several play at once. LFO 2 sets how fast, and has to be on.', v => off(v) || v[N[K + 'WAVE']] !== 3],
+    [K + 'SUB', 'Sub', 'Adds a tone one octave lower, or a very deep one.', off],
+    [K + 'OCTAVE', 'Octave', 'The whole oscillator up or down in octaves.', off],
+    [K + 'COARSE', 'Semitones', 'The pitch in semitones: +7 is a fifth, +12 an octave.', off],
+    [K + 'FINE', 'Fine', 'A little out of tune. A small difference between the two oscillators makes the sound wide and alive.', off],
+    [K + 'PENVDEP', 'Pitch env', 'How far the pitch envelope bends this oscillator at the start of a note. Good for kicks, zaps and toms.', off]]];
+};
+const lfo = o => {
+  const K = 'LFO' + o + '_', off = on(K + 'SW');
+  return ['LFO ' + o, 'Moves something up and down by itself, over and over: vibrato, wobble, tremolo.', 0, [
+    [K + 'SW', 'On', 'Switches this movement on or off.'],
+    [K + 'WAVE', 'Shape', 'The shape of the movement: TRI and SIN are smooth, SQR jumps between two values, S&H and RND are random.', off],
+    [K + 'BPMSYNC', 'With tempo', 'The movement follows the tempo instead of its own rate.', off],
+    [K + 'BEAT', 'Beat', 'With tempo: how long one movement takes, in beats.', v => off(v) || !v[N[K + 'BPMSYNC']]],
+    [K + 'RATE', 'Rate', 'How fast it moves, when it does not follow the tempo.', v => off(v) || !!v[N[K + 'BPMSYNC']]],
+    [K + 'FADE', 'Fade in', 'The movement comes in slowly after the start of a note.', off],
+    [K + 'KEYSYNC', 'Per note', 'On: the movement starts again with every note.', off],
+    [K + 'D_OSC1', 'To pitch 1', 'How far it moves the pitch of oscillator 1: a little is vibrato, a lot is a siren.', off],
+    [K + 'D_OSC2', 'To pitch 2', 'How far it moves the pitch of oscillator 2.', off],
+    [K + 'D_FILT', 'To filter', 'How far it opens and closes the filter: wobble bass.', off],
+    [K + 'D_AMP', 'To volume', 'How far it moves the volume: tremolo.', off],
+    [K + 'D_PAN', 'To left/right', 'How far it moves the sound between left and right.', off]], moves(o)];
+};
+const env = (K, what, extra) => [[K + 'A', 'Attack', 'How long it takes to come up after you press a key. 0 is at once.'], [K + 'D', 'Decay', 'How long it takes to fall to the sustain level.'],
+  [K + 'S', 'Sustain', 'The level it stays at as long as you hold the key.'], [K + 'R', 'Release', 'How long it takes to die out after you let go.'], ...extra];
+const noFlt = on('P_FLT_TYPE'), noIns = on('P_INSFX_SW'), noRev = on('P_REV_SW');
+const PARTS = [
+  ['Both oscillators', 'Together they make the raw tone. Start with a tone from the list and turn on from there.', 0, [
+    ['P_OSC_BAL', 'Balance', 'Left is more oscillator 1, right more oscillator 2. Works when both are on.', v => v[N.P_OSC_SW] !== 2],
+    ['P_OSC_MODE', 'Mode', 'RING multiplies the two: metal and bells. SYNC ties 1 to 2: a sharp, tearing sound, one note at a time. Works when both are on.', v => v[N.P_OSC_SW] !== 2],
+    ['P_ANALOGFEEL', 'Analog feel', 'Small random differences, as in an old synthesizer that is never quite in tune.'],
+    ['P_PENV_A', 'Pitch attack', 'How long the pitch envelope takes to come up.'],
+    ['P_PENV_D', 'Pitch decay', 'How long the pitch takes to come back to the note. How far it goes is set per oscillator (Pitch env).']],
+    TONES],
+  osc(1), osc(2),
+  ['Filter', 'Takes away a part of the tone. This is the setting that you hear the most.', 'filter', [
+    ['ON_FLT', 'On', 'Off lets the whole tone through. The same as Type OFF.'],
+    ['P_FLT_TYPE', 'Type', 'LPF takes away the highs, HPF the lows, BPF both. PEAK makes the area at the cutoff louder.'],
+    ['P_FLT_SLOPE', 'Slope', '-24dB cuts off harder than -12dB.', noFlt],
+    ['P_CUTOFF', 'Cutoff', 'From where the filter works. With LPF: low is dull, high is bright.', noFlt],
+    ['P_RESO', 'Resonance', 'Makes the area at the cutoff louder: from round to squeaking acid.', noFlt],
+    ['P_FENV_DEPTH', 'Envelope', 'How far the filter envelope opens (+) or closes (-) the filter with every note.', noFlt],
+    ['P_CUT_KF', 'Key follow', 'Higher notes open the filter further, so that they stay as bright.', noFlt],
+    ['P_CUT_VEL', 'Velocity', 'Playing harder opens the filter further.', noFlt]], FILTERS],
+  ['Filter envelope', 'How the filter moves during a note. How far is set with Envelope in the block Filter.', 'P_FENV_', [['ON_FENV', 'On', 'Off: the filter stands still. The same as Envelope 0 in the block Filter.']].concat(env('P_FENV_', '', [['P_FENV_AVEL', 'Velocity', 'How your touch changes the attack time.']])), FSHAPES],
+  ['Volume envelope', 'How the volume moves during a note: a short tick, a pluck or a slow pad.', 'P_AENV_', env('P_AENV_', '', [['P_AENV_AVEL', 'Velocity', 'How your touch changes the attack time.'], ['P_AENV_KF', 'Key follow', 'Higher notes get shorter (+) or longer (-), as on a piano.']]), SHAPES],
+  ['Volume', 'How loud the sound is and where it stands.', 0, [
+    ['P_LEVEL', 'Level', 'How loud this sound is. The volume of the whole track is on MIX.'],
+    ['P_AMP_VEL', 'Velocity', 'How much louder it gets when you play harder.'],
+    ['P_PAN', 'Left/right', 'Where the sound stands between left and right.']]],
+  lfo(1), lfo(2),
+  ['Effect', 'One of 35 effects. There is one on the FM-1: switched on here, it comes to this track.', 0, [
+    ['P_INSFX_SW', 'On', 'Switches the effect on. It moves to this track when another one had it.'],
+    ['P_INS_TYPE', 'Type', 'Which effect. A new type starts with settings that you hear at once.', noIns],
+    ['P_INS_INT', '', 'The first knob of this effect.', noIns], ['P_INS_COLOR', '', 'The second knob of this effect.', noIns], ['P_INS_RATE', '', 'The third knob of this effect.', noIns], ['P_INS_LEVEL', '', 'The fourth knob of this effect.', noIns],
+    ['P_INS_SERIES', 'Route', 'SERIES: the effect also goes into the reverb. PARALLEL: the reverb gets the sound without it.', noIns]]],
+  ['Reverb / delay', 'Space or echo around the sound. All tracks share one: that of the track with the effect (FX TRACK). Each has its own send.', 0, [
+    ['P_REV_SW', 'On', 'Switches the reverb or delay on.'],
+    ['P_REV_TYPE', 'Type', 'ROOM, STAGE and HALL are reverbs, the others are echoes or a chorus.', noRev],
+    ['P_REV_LEVEL', 'Level', 'How loud the reverb or echo is.', noRev],
+    ['P_REV_SEND', 'Send', 'How much of this sound goes into it.', noRev],
+    ['P_REV_TIME', 'Time', 'The length of the reverb, or the time between the echoes.', noRev],
+    ['P_REV_FBK', 'Feedback', 'How often the echo repeats.', noRev],
+    ['P_REV_LR', 'L-R', 'The difference between left and right, or the depth of the chorus.', noRev],
+    ['P_REV_HF', 'Highs', 'How fast the highs disappear, or the rate of the chorus.', noRev]], SPACES],
+  ['Playing', 'What happens when you play several notes.', 0, [
+    ['P_SOLO', 'Notes', 'SOLO plays one note at a time (bass, lead), POLY plays chords.'],
+    ['P_UNISON', 'Unison', 'Stacks voices on one note: very thick, but it costs voices.'],
+    ['P_LEGATO', 'Legato', 'With SOLO: tied notes go on without starting again.', v => v[N.P_SOLO] !== 0],
+    ['ON_GLIDE', 'Glide', 'Notes slide into each other.'],
+    ['P_PORTA_SW', 'When', 'FULLTIME slides always, LEGATO ONLY when you tie the notes.', on('P_PORTA_SW')],
+    ['P_PORTA_TYPE', 'Glide type', 'RATE: a big step takes longer. TIME: every step takes as long.', on('P_PORTA_SW')],
+    ['P_PORTA_TIME', 'Glide time', 'How long the slide takes.', on('P_PORTA_SW')],
+    ['P_BEND_RANGE', 'Bend', 'How many semitones the pitch bend of a keyboard goes.']], PLAYS],
+  ['Arpeggio and chord', 'Lets one key play a pattern or a whole chord.', 0, [
+    ['P_ARP_SW', 'Arpeggio', 'Plays the notes that you hold one after the other.'],
+    ['P_ARP_STYLE', 'Style', 'The rhythm of the arpeggio.', on('P_ARP_SW')],
+    ['P_ARP_GRID', 'Grid', 'The note length: 08 is eighths, 16 sixteenths, L and H are swung, t is triplets.', on('P_ARP_SW')],
+    ['P_ARP_MOTIF', 'Motif', 'The order of the notes: up, down, up and down, or random.', on('P_ARP_SW')],
+    ['P_ARP_DUR', 'Duration', 'How long each note lasts.', on('P_ARP_SW')],
+    ['P_ARP_OCT', 'Octaves', 'Over how many octaves it goes.', on('P_ARP_SW')],
+    ['P_CHORD_SW', 'Chord', 'One key plays a whole chord.'],
+    ['P_CHORD_FORM', 'Form', 'Which chord.', on('P_CHORD_SW')]]],
+  ['From a keyboard', 'What the mod wheel and the pressure of a MIDI keyboard do.', 0, [
+    ['P_MOD_LFOPIT', 'Wheel: pitch', 'The mod wheel adds movement of the pitch (vibrato).'], ['P_MOD_LFOCUT', 'Wheel: wobble', 'The mod wheel adds movement of the filter.'],
+    ['P_MOD_LFOAMP', 'Wheel: tremolo', 'The mod wheel adds movement of the volume.'], ['P_MOD_CUT', 'Wheel: filter', 'The mod wheel opens or closes the filter.'],
+    ['P_AFT_AMP', 'Press: volume', 'Pressing on makes it louder or softer.'], ['P_AFT_CUT', 'Press: filter', 'Pressing on opens or closes the filter.']]],
+];
+
+// Settings that no page of the FM-1 has (the test compares it with the firmware)
+const ONLY = ['P_MOD_LFOPIT', 'P_MOD_LFOCUT', 'P_MOD_LFOAMP', 'P_MOD_CUT', 'P_AFT_AMP', 'P_AFT_CUT'];
+
+// The i of each block, for who is new to this: [what it is, something to try: a few steps, and what you hear then]. TRY: the settings of those
+// steps, for the test. They start from BASIC SOUND.
+const LFO_INFO = ['LFO stands for low frequency oscillator: a wave too slow to hear as a tone. You hear what it moves. The settings that start with "To" say what it moves and how far; with all of them at 0 it does nothing.',
+  'pick Vibrato in Quick start and hold a note: the pitch trembles. Then put both "To pitch" at 0 and "To filter" at +40, with Cutoff in the block Filter around 60: now the brightness moves.'];
+const INFO = {
+  'Both oscillators': ['An oscillator makes the tone, as a string does on a guitar. Its wave decides the character; the blocks after it only take away, shape or move. Two oscillators that are not quite in tune beat against each other, and that makes a sound wide.',
+    'pick "One saw" in Quick start and hold a note, then "Two saws, detuned". You hear it get wider and start to move.'],
+  'Oscillator 1': ['Wave is the choice that matters most. SAW has all overtones and suits almost anything. SQR misses half of them and sounds hollow. TRI has hardly any, so it is soft. NOISE has no pitch at all.',
+    'hold a note and go through the waves one by one. Then set Octave to -1: the same tone, one octave lower.'],
+  'Oscillator 2': ['This one does the same as oscillator 1. It is there to add something: the same wave a little out of tune, an octave lower, or a fifth higher.',
+    'switch it on and set Fine to +8: the sound gets wider. Then set Semitones to +7: you hear two notes at once, as in a rave stab.'],
+  'Filter': ['A filter works like the bass and treble of a stereo, only much stronger. LPF is the usual one: it lets the lows through and takes away everything above the cutoff. Resonance lifts the area right at the cutoff, so that you hear the filter itself.',
+    'hold a note and turn Cutoff slowly from 127 down to 40: the sound gets dull, as if a door closes. Set Resonance to 90 and do it again: now it sings along.'],
+  'Filter envelope': ['An envelope is a movement that starts with every note. This one moves the cutoff, so that a note starts bright and gets darker, or the other way round. Envelope in the block Filter says how far, and below 0 it goes down instead of up.',
+    'pick Pluck in Quick start here and play a few short notes. Then set Decay to 95: the brightness falls much more slowly.'],
+  'Volume envelope': ['This is the difference between a drum and a violin. Attack: how fast the note comes up. Decay: how fast it falls back after that. Sustain: how loud it stays while you hold the key. Release: how long it goes on after you let go. Attack, Decay and Release are times, Sustain is a level.',
+    'set Attack to 90: the note swells. Put it back to 0 and set Sustain to 0 and Decay to 80: now it is a pluck, however long you hold the key.'],
+  'Volume': ['Level sets how loud this sound is next to other sounds. Velocity is how hard you play.',
+    'set Left/right to -40 on one track and to +40 on another: they get out of the way of each other. Use headphones.'],
+  'LFO 1': LFO_INFO,
+  'LFO 2': [LFO_INFO[0] + ' LFO 2 also moves the pulse of the wave PWM.', 'pick "Pulse that moves (PWM)" in the first block, then turn Rate here: that is how fast the sound swirls.'],
+  'Effect': ['An effect works on the whole sound at the end: distortion makes it rough, chorus wide, lo-fi old. The four settings differ per type and have the names that you see on the FM-1.',
+    'switch it on, pick DISTORTION 1 and turn DRIVE. Then try PHASER and FLANGER on a sound that you hold for long.'],
+  'Reverb / delay': ['Reverb is the sound of a room, delay is an echo. Send is how much of this sound goes in, Level how loud the room or the echo comes back. Bass often sounds better with little or none, because the lows get muddy.',
+    'pick "Big hall" in Quick start and play one short note: you hear the room die out. Then pick "Echo in time": the repeats keep to the tempo.'],
+  'Playing': ['SOLO is one note at a time: when you play the next, the one before stops. That suits bass and leads. POLY is for chords. Glide lets the pitch slide from one note to the next.',
+    'pick "Lead that always glides" and play a low and then a high note: the pitch slides up.'],
+  'Arpeggio and chord': ['An arpeggio plays the notes that you hold one after the other, in time. Chord plays more notes with one key. They work together: one key, and a whole pattern runs.',
+    'switch Arpeggio on and hold three keys. Then set Octaves to +2: the pattern climbs further up.'],
+  'From a keyboard': ['These only do something with a MIDI keyboard on the FM-1 that has a mod wheel (the wheel for expression) or keys that feel how hard you press on. Without one you can leave this block alone.',
+    'set "Wheel: filter" to +40, set Cutoff in the block Filter to 50, and turn the wheel up while you hold a note: the sound opens.'],
+};
+const TRY = {
+  'Both oscillators': [{}, { P_OSC_SW: 2, OSC1_FINE: 58, OSC2_FINE: 70 }], 'Oscillator 1': [{}, { OSC1_WAVE: 1 }, { OSC1_WAVE: 4 }, { OSC1_WAVE: 6 }, { OSC1_OCTAVE: 63 }],
+  'Oscillator 2': [{}, { P_OSC_SW: 2, OSC2_FINE: 72 }, { P_OSC_SW: 2, OSC2_COARSE: 71 }],
+  'Filter': [{}, { P_CUTOFF: 40 }, { P_CUTOFF: 40, P_RESO: 90 }], 'Filter envelope': [{ P_CUTOFF: 60, P_FENV_DEPTH: 100, P_FENV_D: 62, P_FENV_S: 0 }, { P_CUTOFF: 60, P_FENV_DEPTH: 100, P_FENV_D: 95, P_FENV_S: 0 }],
+  'Volume envelope': [{}, { P_AENV_A: 90 }, { P_AENV_S: 0, P_AENV_D: 80 }],
+  'LFO 1': [{ P_CUTOFF: 60 }, { P_CUTOFF: 60, LFO1_SW: 1, LFO1_WAVE: 1, LFO1_RATE: 94, LFO1_D_OSC1: 76 }, { P_CUTOFF: 60, LFO1_SW: 1, LFO1_WAVE: 1, LFO1_RATE: 94, LFO1_D_FILT: 104 }],
+  'LFO 2': [{ OSC1_WAVE: 3, OSC1_PWMDEP: 95, LFO2_SW: 1, LFO2_RATE: 42 }, { OSC1_WAVE: 3, OSC1_PWMDEP: 95, LFO2_SW: 1, LFO2_RATE: 90 }],
+  'Effect': [{}, { P_INSFX_SW: 1, P_INS_TYPE: 5, P_INS_INT: 32768 + 20, P_INS_COLOR: 32770, P_INS_RATE: 32783, P_INS_LEVEL: 32813 }, { P_INSFX_SW: 1, P_INS_TYPE: 5, P_INS_INT: 32768 + 110, P_INS_COLOR: 32770, P_INS_RATE: 32783, P_INS_LEVEL: 32813 }],
+};
+
+if (typeof document !== 'undefined') {
+  const $ = id => document.getElementById(id), el = (t, a = {}, ...kids) => { const e = Object.assign(document.createElement(t), a); e.append(...kids); return e; };
+  const TRACKS = ['BASS', 'CHORDS', 'LEAD'], slotName = s => s < DATA.presets.length ? String(s + 1).padStart(3, '0') : 'U' + String(s - DATA.presets.length + 1).padStart(3, '0');
+  let midi = null, st = null, v = null, was = null, now = null, users = null, timer = 0, sum = null;   // was: the start; now: what you made, while you hear the start
+  const wait = new Map(), typeMem = {};              // settings that still have to go; the knobs per type of effect
+  const inbox = []; let waiter = null;
+  const say = (t, cls) => { if ($('status').textContent !== t) $('status').textContent = t; $('status').className = cls || 'small'; };   // (a screen reader reads it at every change)
+  const speak = t => { $('spoken').textContent = ''; setTimeout(() => { $('spoken').textContent = t; }, 60); }, note = t => { $('help').textContent = t; speak(t); };   // note: a result, always read out; a tip only with the ? key
+  const link = {
+    send: b => { inbox.length = 0; const o = midi.outputs.get($('out').value); if (!o) throw new Error('The FM-1 is gone. Connect it again.'); o.send(b); },
+    wait: ms => new Promise(res => {
+      if (inbox.length) return res(inbox.shift());
+      const t = setTimeout(() => { waiter = null; res(null); }, ms);
+      waiter = m => { clearTimeout(t); waiter = null; res(m); };
+    }),
+  };
+  function onMsg(e) { const d = Array.from(e.data); if (d[0] !== 0xF0) return; if (waiter) waiter(d); else inbox.push(d); }
+  function fill() {
+    for (const [sel, ports] of [[$('out'), midi.outputs], [$('in'), midi.inputs]]) {
+      const keep = sel.value; sel.replaceChildren();
+      for (const p of ports.values()) { sel.append(el('option', { value: p.id, textContent: p.name })); if (p.id === keep || (!keep && /fm-?1|m-?vave|dinghy|n434/i.test(p.name))) sel.value = p.id; }
+    }
+    for (const p of midi.inputs.values()) p.onmidimessage = p.id === $('in').value ? onMsg : null;
+  }
+  // one thing at a time goes to the FM-1
+  let chain = Promise.resolve(), next = null;        // next: picking another sound, while the page asks to save first
+  let jobs = 0;
+  const job = f => { $('connect').dataset.busy = ++jobs; return chain = chain.then(f).then(() => {}, e => fail(e)).then(() => { $('connect').dataset.busy = --jobs || ''; }); };   // (busy: n434.html waits for it before another tab talks)
+  function fail(e) {
+    wait.clear(); next = null;
+    if (/^No answer|gone/.test(e.message)) { st = v = null; clearTimeout(timer); $('name').textContent = 'No sound yet'; segs(''); say(e.message + ' Is N434 on (v1.8 or newer), are the right ports chosen, and is no other MIDI program open?', 'error'); }
+    else say(e.message, 'error');
+    draw();
+  }
+
+  // ---- the page itself
+  const ctl = [], quick = [];                        // { n(v), row, input, out, off }; { input, list }
+  for (const [name, line, pic, list, starts] of PARTS) {
+    const more = el('div', { className: 'info', hidden: true, id: 'i_' + ctl.length }, el('p', { textContent: INFO[name][0] }), el('p', {}, el('b', { textContent: 'Try this: ' }), INFO[name][1]));
+    const info = el('button', { className: 'i', type: 'button', textContent: 'i', title: 'What is this?', onclick: () => { more.hidden = !more.hidden; info.setAttribute('aria-expanded', !more.hidden); } });
+    info.setAttribute('aria-label', 'What is ' + name + '?'); info.setAttribute('aria-expanded', false); info.setAttribute('aria-controls', more.id);
+    const s = el('section', {}, el('div', { className: 'row head' }, el('h2', { textContent: name }), info), more, el('p', { className: 'small', textContent: line }));
+    s.setAttribute('role', 'group'); s.setAttribute('aria-label', name);
+    if (pic) { const g = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); g.setAttribute('viewBox', '0 0 300 74'); g.setAttribute('preserveAspectRatio', 'none'); g.setAttribute('aria-hidden', 'true');
+      for (const c of ['was', 'is']) { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('class', c); g.append(p); } s.append(g); g.dataset.pic = pic; }
+    if (list.every(c => ONLY.includes(c[0]))) s.append(el('p', { className: 'only', textContent: 'Only from this page: no knobs for it on the FM-1' }));
+    if (starts) {
+      const input = el('select', { id: 'q_' + quick.length }, el('option', { value: -1, textContent: 'Own settings', disabled: true }), ...starts.map((r, i) => el('option', { value: i, textContent: r[0] }))), q = { input, list: starts };
+      input.onchange = () => { if (!v || now) return; const r = starts[+input.value][1], more = help1(r, v); for (const [n, x] of [...r, ...more]) if (v[n] !== x) { v[n] = x; wait.set(n, x); } if (more.length) note('The filter is set to go with it, otherwise you would hardly hear this. See the block Filter.'); st.edited = true; draw(); flush(); };
+      const row = el('div', { className: 'c quick' }, el('label', { textContent: 'Quick start', htmlFor: input.id }), input), tell = () => { $('help').textContent = 'Quick start: sets the whole block at once to something common. After that, turn it on to your own taste. Back to start takes you back.'; };
+      row.onpointerenter = tell; input.onfocus = tell; input.onkeydown = e => { if (e.key === '?') { e.preventDefault(); tell(); speak($('help').textContent); } }; s.append(row); quick.push(q);
+    }
+    for (let [id, lab, help, off] of list) {
+      const vr = /^VAR(\d)$/.exec(id), oo = SWITCH[id], n = oo ? () => N[oo[0]] : vr ? q => VAR[vr[1] - 1][q[N['OSC' + vr[1] + '_WAVE']]] : () => N[id], p = vr || oo ? null : P[N[id]];
+      const c = { id, n, lab, off, row: el('div', { className: 'c' }), label: el('label', { textContent: lab, htmlFor: 'c_' + id }) };
+      if (oo) {
+        c.kind = 'sw'; c.on = oo[1]; c.input = el('button', { className: 'sw', type: 'button' }); c.row.append(c.label, el('div', {}, c.input));
+        c.input.onclick = () => { const k = N[oo[0]], x = oo[2](v); if (x != null) { if (oo[1](v)) LAST[id] = v[k]; change(c, x); } else note('This is the only oscillator that is on. Switch the other one on first.'); };
+      } else if (p && p.en && p.en.join() === 'OFF,ON') { c.kind = 'sw'; c.input = el('button', { className: 'sw', type: 'button' }); c.input.onclick = () => change(c, v[n()] ? 0 : 1); c.row.append(c.label, el('div', {}, c.input)); }
+      else if (p && (p.en || id === 'P_CHORD_FORM')) {
+        c.kind = 'sel'; c.input = el('select'); for (let x = p.min; x <= p.max; x++) { const q = []; q[p.n] = x; q[N.P_REV_TYPE] = q[N.P_REV_TYPE] ?? 0; c.input.append(el('option', { value: x, textContent: show(q, p.n) })); }
+        c.input.onchange = () => change(c, +c.input.value); c.row.append(c.label, c.input);
+      } else { c.kind = 'range'; c.input = el('input', { type: 'range' }); c.out = el('output'); c.out.setAttribute('aria-hidden', true); c.input.oninput = () => change(c, +c.input.value); c.row.append(c.label, c.input, c.out); }
+      c.input.id = 'c_' + id;
+      const tell = () => { $('help').textContent = (lab.endsWith(' on') ? 'On / off' : c.label.textContent || lab) + ': ' + help + (ONLY.includes(id) ? ' Only from this page: the FM-1 has no knob for it, but it does keep it with the sound.' : ''); };
+      c.row.onpointerenter = tell; c.input.onfocus = tell;
+      const undo = () => { const k = n(v); if (v && !now && k != null && v[k] !== was[k]) { change(c, was[k]); draw(); return true; } };
+      c.label.ondblclick = undo;
+      c.input.onkeydown = e => { if (e.key === 'Delete' && undo()) speak('Put back' + (c.out ? ': ' + c.out.value : '')); else if (e.key === '?') { e.preventDefault(); tell(); speak($('help').textContent); } };
+      if (c.kind === 'sw' && lab === 'On') { c.row.className = 'c top'; c.label.className = 'hide'; c.label.textContent = lab = name + ' on'; c.lab = lab; c.sec = s; s.querySelector('.head').append(c.row); }   // (the switch of the whole block)
+      else s.append(c.row);
+      ctl.push(c);
+    }
+    if (['Both oscillators', 'Volume envelope', 'Effect'].includes(name)) $('parts').append(el('div'));   // (three columns that stay as they are when an i opens)
+    $('parts').lastChild.append(s);
+  }
+  $('parts').onkeydown = e => {                      // [ and ]: a block back or on, for who works without a mouse
+    const d = { '[': -1, ']': 1 }[e.key], all = [...$('parts').querySelectorAll('section')], i = all.indexOf(e.target.closest('section')); if (!d) return;
+    e.preventDefault(); all[(i + d + all.length) % all.length].querySelector('.i').focus();
+  };
+  TRACKS.forEach((t, i) => $('tracks').append(el('button', { textContent: t, onclick: () => pickTrack(i) })));
+  const envPath = (q, K) => { const [a, d, s, r] = ['A', 'D', 'S', 'R'].map(x => q[N[K + x]] / 127), y = z => 70 - z * 64, x1 = 4 + a * 80, x2 = x1 + 4 + d * 80, x3 = 214, x4 = x3 + 4 + r * 78;
+    return `M4 70 L${x1} ${y(1)} Q${x1 + (x2 - x1) * .3} ${y(s)} ${x2} ${y(s)} L${x3} ${y(s)} Q${x3 + (x4 - x3) * .3} 70 ${x4} 70`; };
+  function fltPath(q) {                              // a sketch, not a measurement
+    const t = q[N.P_FLT_TYPE], c = q[N.P_CUTOFF] / 127 * 10, order = q[N.P_FLT_SLOPE] ? 2 : 1, Q = .7 + (q[N.P_RESO] / 127) ** 2 * 7, o = [];
+    for (let x = 0; x <= 300; x += 3) {
+      const w = 2 ** (x / 30 - c), dd = Math.hypot(1 - w * w, w / Q); let h = 1;
+      if (t === 1) h = 1 / dd / (order === 2 ? Math.sqrt(1 + w ** 4) : 1); else if (t === 3) h = w * w / dd / (order === 2 ? Math.sqrt(1 + w ** -4) : 1);
+      else if (t === 2) h = (w / .7 / dd) * (order === 2 ? 1 / (1 + Math.abs(Math.log2(w)) * .5) : 1); else if (t === 4) h = 1 + (w / dd) * (Q / 3);
+      o.push(`${x} ${Math.max(3, Math.min(72, 30 - Math.log10(h + 1e-6) * 26)).toFixed(1)}`);
+    }
+    return 'M' + o.join(' L');
+  }
+  function segs(t) {                                 // the red number of the display: 7 segments per figure
+    const ON = { 0: 63, 1: 6, 2: 91, 3: 79, 4: 102, 5: 109, 6: 125, 7: 7, 8: 127, 9: 111, U: 62, ' ': 0 }, L = ['M4 3H16', 'M18 5V18', 'M18 22V35', 'M4 37H16', 'M2 22V35', 'M2 5V18', 'M4 20H16'];
+    $('seg').innerHTML = [...t.padStart(4)].map((c, i) => L.map((d, k) => `<path transform="translate(${3 + i * 26} 0) skewX(-6) translate(4 0)" style="stroke-width:3.5;stroke:var(--${ON[c] >> k & 1 ? 'seg' : 'segoff'})" d="${d}"/>`).join('')).join('');
+  }
+  function draw() {
+    const live = !!v, hearWas = !!now, base = hearWas ? now : v;   // (while you hear the start, the page keeps showing that, and nothing can be turned)
+    for (const c of ctl) {
+      const n = live ? c.n(v) : null, k = INS.indexOf(n);
+      c.input.disabled = !live || hearWas || n == null;
+      if (!live) { c.row.classList.remove('off', 'new'); continue; }
+      let lab = c.lab;
+      if (k >= 0) { lab = insKnob(v, k).lab || '-'; if (!insKnob(v, k).max) c.input.disabled = true; }
+      if (c.id === 'P_REV_LR' && revKind(v) === 3) lab = 'Depth'; if (c.id === 'P_REV_HF' && revKind(v) === 3) lab = 'Rate';
+      if (revKind(v) === 0 && (c.id === 'P_REV_FBK' || c.id === 'P_REV_LR')) c.input.disabled = true;
+      c.label.textContent = lab;
+      c.row.classList.toggle('off', n == null || !!(c.off && c.off(v)) || c.input.disabled);
+      if (c.row.classList.contains('off') && !c.input.disabled) c.input.setAttribute('aria-description', 'does nothing now'); else c.input.removeAttribute('aria-description');
+      c.row.classList.toggle('new', n != null && (c.on ? c.on(base) !== c.on(was) : base[n] !== was[n]));
+      if (n == null) { c.out.value = '-'; continue; }
+      if (c.kind === 'sw') { const y = c.on ? c.on(v) : !!v[n]; c.input.textContent = y ? 'ON' : 'OFF'; c.input.setAttribute('aria-pressed', y); if (c.sec) c.sec.classList.toggle('idle', !y); }
+      else if (c.kind === 'sel') c.input.value = v[n];
+      else { const [a, b, s] = limits(v, n); Object.assign(c.input, { min: a, max: b, step: s }); c.input.value = v[n]; c.out.value = show(v, n); c.input.setAttribute('aria-valuetext', c.out.value); }
+    }
+    for (const q of quick) { q.input.disabled = !live || hearWas; q.input.value = live ? q.list.findIndex(r => fits(r[1], v)) : -1; }
+    for (const g of document.querySelectorAll('svg[data-pic]')) {
+      const f = g.dataset.pic === 'filter' ? fltPath : q => envPath(q, g.dataset.pic), [a, b] = g.children;
+      a.setAttribute('d', live ? f(was) : ''); b.setAttribute('d', live ? f(v) : '');
+    }
+    [...$('tracks').children].forEach((b, i) => { b.disabled = !live; b.setAttribute('aria-pressed', live && st.syn === i); });
+    const diff = live && base.some((x, i) => x !== was[i] && i !== N.P_TEMPO);
+    $('cmp').disabled = !diff; $('cmp').textContent = hearWas ? 'Hear mine again' : 'Hear the start'; $('cmp').setAttribute('aria-pressed', hearWas);
+    $('back').disabled = !diff || hearWas; $('open').disabled = $('store').disabled = !live || hearWas;
+    $('load').disabled = !live || hearWas || st.rec || !users;
+    if (!live) return;
+    segs(slotName(st.slot)); $('name').textContent = st.name + (st.edited ? ' (edited)' : '');
+    if ($('load').options.length) $('load').value = st.slot;
+    say(st.live ? 'Connected. LIVE is on: you can turn everything, but saving on the FM-1 is locked.' : st.rec ? 'Connected. The FM-1 is recording: saving there and other tracks wait until it stops.'
+      : st.trk === 3 ? 'Connected. The keys of the FM-1 play DRUMS now: click a track to play this sound.' : st.fx ? 'Connected.' : 'Connected. Another track has the effect (FX TRACK), so you do not hear Effect and most of Reverb / delay on this track now. Switch Effect on to bring it here.', st.live || st.rec || st.trk === 3 || !st.fx ? 'small' : 'ok');
+  }
+  const users2 = () => {
+    const opt = (s, name) => el('option', { value: s, textContent: slotName(s) + ' ' + name });
+    $('load').replaceChildren(el('option', { value: 'basic', textContent: 'BASIC SOUND: one saw, all open' }), el('optgroup', { label: 'PRESET' }, ...DATA.presets.map((x, s) => opt(s, x))), el('optgroup', { label: 'USER' }, ...users.map((x, u) => opt(DATA.presets.length + u, x || '(empty)'))));
+    $('place').replaceChildren(...users.map((x, u) => el('option', { value: u, textContent: slotName(DATA.presets.length + u) + ' ' + (x || '(empty)') })));
+  };
+
+  // ---- changes
+  function change(c, x) {
+    if (!v || now) return;
+    const n = c.n(v), put1 = (k, y) => { if (v[k] === y) return; v[k] = y; wait.set(k, y); };
+    if (n === N.P_INS_TYPE && x !== v[n]) {          // (as on the FM-1: on, with settings that you hear; an earlier type comes back as it was)
+      typeMem[v[n]] = INS.map(k => v[k]);
+      put1(n, x); INS.forEach((k, i) => put1(k, typeMem[x] ? typeMem[x][i] : 32768 + insKnob(v, i).start)); put1(N.P_INSFX_SW, 1);
+    } else put1(n, x);
+    if (n === N.P_INS_TYPE || (n === N.P_INSFX_SW && x)) st.fx = true;
+    st.edited = true; flush(); soon();
+  }
+  let flushing = false, due = 0;
+  const soon = () => { due = due || requestAnimationFrame(() => { due = 0; draw(); }); };   // (the FM-1 first; the page once per picture, however fast you turn)
+  function flush() {                                 // only the last value of each setting goes, as fast as the FM-1 answers
+    if (flushing) return; flushing = true;
+    job(async () => {
+      try {
+        while (wait.size) {
+          const [n, x] = wait.entries().next().value; wait.delete(n);
+          const r = await setOne(link, st.syn, n, x);
+          if (r.rc === OTHER_TRACK) { wait.clear(); await read(); return; }
+        }
+        sum = sumOf(v);
+      } finally { flushing = false; }
+    });
+  }
+  async function read(keep) {                        // the sound of the chosen track; keep: the start stays what it was
+    for (let i = 0; i < 4; i++) {
+      const s = await getState(link), g = await getSound(link);
+      if (g.syn !== s.syn) continue;
+      if (!keep) { was = g.v.slice(); for (const m of [typeMem, LAST]) for (const k in m) delete m[k]; }
+      st = s; v = g.v; now = null; sum = s.sum; draw(); return;
+    }
+  }
+  function poll() {                                  // the FM-1 can change by itself: another track or sound, or a knob
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (!st) return;
+      if (document.hidden || !$('parts').offsetParent || flushing || $('dlg').open || $('ask').open) return poll();
+      job(async () => {
+        const s = await getState(link);
+        if (wait.size) return;                       // (turned in the meantime: that goes first)
+        const other = s.syn !== st.syn || s.slot !== st.slot;
+        if (other) await read(); else if (s.sum !== sum && s.sum !== sumOf(v)) await read(true);
+        else { const same = JSON.stringify(s) === JSON.stringify(st); st = s; sum = s.sum; if (!same) draw(); }
+      }).then(() => { if (st) poll(); });
+    }, 600);
+  }
+  async function whole(q) {                          // a whole sound to the FM-1
+    const rc = await setAll(link, st.syn, q);
+    if (rc === OTHER_TRACK) { await read(); throw new Error('Another track was chosen on the FM-1. Try again.'); }
+    v = q.slice(); sum = sumOf(v); st.edited = true;
+  }
+  const why = rc => rc === LOCKED ? 'The FM-1 is recording or storing something, or LIVE is on.' : rc === OTHER_TRACK ? 'Another track was chosen on the FM-1. Try again.' : rc === NEWER ? 'A newer version of N434 stored something in that place. Choose another one.' : 'That did not work (code ' + rc + ').';
+  const must = rc => { if (rc !== OK) throw new Error(why(rc)); };
+
+  // ---- buttons
+  $('connect').onclick = async () => {
+    try {
+      if (!navigator.requestMIDIAccess) throw new Error('This browser has no Web MIDI: use Chrome or Edge.');
+      if (!midi) { midi = await navigator.requestMIDIAccess({ sysex: true }); midi.onstatechange = fill; }
+      fill(); say('Connecting…'); await Promise.all([midi.inputs.get($('in').value), midi.outputs.get($('out').value)].map(p => p && p.open && p.open().catch(() => {})));   // (the browser opens a port by itself too, but maybe after the first answer)
+    } catch (e) { say(e.message, 'error'); return; }
+    job(async () => { st = v = null; await getState(link, 3); $('connect').fw = await getVersion(link); await read(); users = await getUsers(link); users2(); draw(); poll(); });
+  };
+  $('out').onchange = $('in').onchange = () => { fill(); st = v = null; clearTimeout(timer); draw(); say('Port changed: click Connect.'); };
+  function pickTrack(t) { job(async () => { must(await setTrack(link, t)); await read(); }); }
+  // another sound takes the place of this one: ask first when it was changed and not saved
+  let kept = null;                                   // the values that went to a file
+  function leave(what, go) {
+    if (!st.edited || (kept && kept.every((x, i) => x === v[i] || i === N.P_TEMPO))) { go(); return; }
+    next = go; $('aw').textContent = st.name + ' on ' + TRACKS[st.syn] + ' was changed. ' + what + ' takes its place.'; $('ask').showModal();
+  }
+  $('a_no').onclick = () => $('ask').close();
+  $('ask').onclose = () => { if ($('ask').returnValue !== 'go') { next = null; draw(); } $('ask').returnValue = ''; };
+  $('a_go').onclick = () => { const f = next; next = null; $('ask').close('go'); f(); };
+  $('a_save').onclick = () => { $('ask').close('go'); $('store').onclick(); };
+  $('dlg').onclose = () => { if ($('dlg').returnValue !== 'go') { next = null; draw(); } $('dlg').returnValue = ''; };   // (Cancel or Esc: nothing changes)
+  const then = () => { const f = next; next = null; if (f) f(); };
+  $('load').onchange = () => { const name = $('load').selectedOptions[0].textContent, x = $('load').value; $('load').value = st.slot; leave(name, () => pickSound(x)); };
+  function pickSound(x) { if (x === 'basic') { job(async () => { await whole(DATA.basic.map((x, i) => i === N.P_TEMPO ? v[i] : x)); draw(); }); return; }
+    const s = +x; job(async () => { must(await loadSlot(link, st.syn, s)); await read(); }); }
+  $('cmp').onclick = () => job(async () => { if (now) { const q = now; await whole(q); now = null; } else { const q = v.slice(); await whole(was.map((x, i) => i === N.P_TEMPO ? v[i] : x)); now = q; } draw(); });
+  $('back').onclick = () => job(async () => { await whole(was.map((x, i) => i === N.P_TEMPO ? v[i] : x)); if (document.activeElement === $('back')) $('load').focus(); draw(); speak('Back to the start.'); });
+  const save = () => {
+    const a = el('a', { href: URL.createObjectURL(new Blob([toFile(st.name, v)], { type: 'application/json' })), download: 'n434-' + TRACKS[st.syn].toLowerCase() + '-' + st.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.n434snd' });
+    a.click(); kept = v.slice(); note(a.download + ' is in your Downloads folder.');
+  };
+  $('open').onclick = () => $('pick').click();
+  $('pick').onchange = async () => { const f = $('pick').files[0]; $('pick').value = ''; if (!f) return; const t = await f.text(); leave('The sound in ' + f.name, () => job(async () => { const more = []; await whole(fromFile(t, v, more)); draw(); if (more.length) note('This sound was made with a newer version of N434. ' + more.length + ' of its settings are not known here, so it can sound different.'); })); };
+  const way = () => { const locked = st.live || st.rec || !users; $('w_fm').disabled = locked; if (locked) $('w_file').checked = true; $('fm').style.opacity = $('w_fm').checked ? 1 : .45; $('place').disabled = !$('w_fm').checked;
+    if (locked) $('over').textContent = 'Not now: the FM-1 is in LIVE or recording. A file is possible.'; else over(); };
+  $('w_fm').onchange = $('w_file').onchange = way;
+  const over = () => { const u = +$('place').value; $('over').textContent = users[u] ? 'There is a sound of yours there: ' + users[u] + '. It will be replaced.' : ''; };
+  $('store').onclick = () => { const cur = st.slot - DATA.presets.length, free = users.indexOf(''); $('place').value = cur >= 0 ? cur : free < 0 ? 0 : free; $('w_fm').checked = true; way(); $('dlg').showModal(); };
+  $('place').onchange = over; $('no').onclick = () => $('dlg').close();
+  $('yes').onclick = () => { const u = +$('place').value; $('dlg').close('go'); if ($('w_file').checked) { save(); then(); return; } job(async () => { must(await storeAt(link, st.syn, u)); await read(); users = await getUsers(link); users2(); draw(); note('Saved in ' + slotName(st.slot) + '.'); then(); }); };
+  segs(''); draw();
+}
+</script>
+</body>
+</html>
