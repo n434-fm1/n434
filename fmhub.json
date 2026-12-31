@@ -1,6 +1,7 @@
 {
   "what": "A four-track groovebox: bass, chords, lead and drums, each on its own MIDI channel if you like. 160 sounds, piano roll, step grid and whole songs, and a live mode that plays your set list without a gap. One web page edits sounds and songs, makes backups and exports MIDI files.",
   "author": "Automatische Piloot",
+  "verify": "hub-9e9e3170",
   "kinds": ["groove"],
   "devices": ["m-vave-fm-1"],
   "editor": "https://n434-fm1.github.io/n434/n434.html",
