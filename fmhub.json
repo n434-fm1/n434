@@ -1,5 +1,5 @@
 {
-  "what": "A four-track groovebox: bass, chords, lead and drums, each on its own MIDI channel if you like. 160 sounds, piano roll, step grid and whole songs, and a live mode that plays your set list without a gap. One web page edits sounds and songs, makes backups and exports MIDI files.",
+  "what": "Play a whole set on the FM-1: room for 20 complete songs of your own, a set list, and changes on the beat. Bass, chords, lead and drums, each on its own MIDI channel if you like, with 160 sounds and four demo songs. One web page edits it all, makes backups and exports MIDI files.",
   "author": "Automatische Piloot",
   "verify": "hub-9e9e3170",
   "kinds": ["groove"],
