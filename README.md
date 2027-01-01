@@ -39,7 +39,7 @@ FM-1. It can't read their sounds, songs or samples, and it may write over them.
 Dinghy, keeps some of its data where the official firmware has its factory sounds. Installing the official firmware again doesn't bring
 those back (you get garbled names), and only a full backup from before does.
 
-The easiest way is from the [Firmware Hub](https://thefirmwarehub.com), in Chrome or Edge. Or download the `.fwsc` file from
+The easiest way is from the [Firmware Hub](https://thefirmwarehub.com/firmware/n434/), in Chrome or Edge. Or download the `.fwsc` file from
 [Releases](https://github.com/n434-fm1/n434/releases) and install it over USB with
 
 ```sh
